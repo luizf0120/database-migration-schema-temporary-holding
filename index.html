@@ -104,7 +104,30 @@
   #app-content { display: none; padding: 20px; }
 
   /* Botão de voltar para a escolha de módulos (mesmo visual do elo.html) */
-  .topo-modulos { padding: 0 40px; margin-bottom: 5px; }
+  .topo-modulos { padding: 0 40px; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center; gap: 15px; flex-wrap: wrap; }
+
+  /* Chave de 3 posições: como os cadastros dos outros operadores são publicados (só administradores veem) */
+  .chave-modo-wrap { display: none; align-items: center; gap: 10px; font-size: 12px; color: #999; }
+  .chave-modo {
+    --cor-modo: var(--accent-orange);
+    position: relative; display: grid; grid-template-columns: repeat(3, 1fr);
+    width: 360px; height: 30px; border: 1px solid #444; border-radius: 15px; background: #111;
+    cursor: grab; user-select: none; touch-action: none; outline: none;
+  }
+  .chave-modo:focus-visible { border-color: #aaa; }
+  .chave-modo.arrastando { cursor: grabbing; }
+  .chave-modo-botao {
+    position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / 3);
+    border-radius: 13px; background: var(--cor-modo); box-shadow: 0 0 10px var(--cor-modo);
+    transition: transform 0.2s ease, background 0.2s, box-shadow 0.2s; pointer-events: none;
+  }
+  .chave-modo.arrastando .chave-modo-botao { transition: background 0.2s, box-shadow 0.2s; }
+  .chave-modo span {
+    position: relative; z-index: 1; display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: bold; color: #888; white-space: nowrap; transition: color 0.2s; pointer-events: none;
+  }
+  .chave-modo span.ativo { color: #000; }
+  .chave-modo-desc { font-size: 11px; color: #777; max-width: 260px; }
   .topo-modulos button {
     background: none; color: #bbbbbb; border: 1px solid #555; border-radius: 15px;
     padding: 5px 14px; font-size: 12px; cursor: pointer; font-family: inherit; transition: 0.2s;
@@ -393,6 +416,8 @@
       gap: 15px;
     }
     .topo-modulos { padding: 0 15px; }
+    .chave-modo { width: 100%; max-width: 360px; }
+    .chave-modo-desc { display: none; }
     
     .search-input {
       width: 100%;
@@ -510,6 +535,16 @@
 <div id="app-content">
   <div class="topo-modulos">
     <button type="button" id="btn-trocar-modulo">↩ Módulos</button>
+    <div class="chave-modo-wrap" id="chave-modo-wrap">
+      <span>Cadastros dos operadores:</span>
+      <div class="chave-modo" id="chave-modo" role="slider" tabindex="0" aria-label="Modo de publicação dos cadastros" aria-valuemin="0" aria-valuemax="2" aria-valuenow="2">
+        <div class="chave-modo-botao" id="chave-modo-botao"></div>
+        <span data-i="0">🟢 Livre</span>
+        <span data-i="1">✏️ Revisar depois</span>
+        <span data-i="2">⏳ Aprovar antes</span>
+      </div>
+      <span class="chave-modo-desc" id="chave-modo-desc"></span>
+    </div>
   </div>
   <div class="header-container">
     <div class="header-title">
@@ -526,6 +561,11 @@
   <div id="painel-aprovacao" style="display: none; margin: 0 40px 15px; padding: 12px 16px; border: 1px solid var(--accent-orange); border-radius: 8px; background: #1a1206;">
     <div style="font-weight: bold; color: var(--accent-orange); margin-bottom: 8px;">⏳ Eventos aguardando aprovação: <span id="qtd-pendentes">0</span></div>
     <div id="lista-pendentes" style="display: flex; flex-direction: column; gap: 6px;"></div>
+  </div>
+
+  <div id="painel-revisao" style="display: none; margin: 0 40px 15px; padding: 12px 16px; border: 1px solid var(--accent-yellow); border-radius: 8px; background: #1a1706;">
+    <div style="font-weight: bold; color: var(--accent-yellow); margin-bottom: 8px;">✏️ Publicados aguardando sua revisão: <span id="qtd-revisao">0</span></div>
+    <div id="lista-revisao" style="display: flex; flex-direction: column; gap: 6px;"></div>
   </div>
 
   <div class="progress-wrapper">
@@ -873,6 +913,110 @@
   const ehAdministrador = () => !!(auth.currentUser && ADMINISTRADORES.includes((auth.currentUser.email || '').toLowerCase()));
   let eventosPendentesGlobais = {};
   let revisaoAutomaticaFeita = false;
+  let filaPendentesCarregada = false;
+  let alertasCalendarioCarregados = false;
+  let revisandoPublicado = false;   // janela aberta pelo painel "Publicados aguardando sua revisão"
+
+  // Como são publicados os eventos de quem NÃO é administrador (chave no topo, só administradores mudam):
+  //   livre     → vai direto para o calendário, sem revisão
+  //   revisao   → vai direto para o calendário e aparece no painel dos administradores para revisar/editar
+  //   aprovacao → só vai para o calendário depois que um administrador aprovar
+  // Fica em "config_publicacao/modo". Enquanto não carrega (ou se estiver vazio) vale "aprovacao".
+  const MODOS_PUBLICACAO = ['livre', 'revisao', 'aprovacao'];
+  const INFO_MODOS = {
+      livre:     { cor: 'var(--accent-green)',  desc: 'Publicam direto, sem revisão.' },
+      revisao:   { cor: 'var(--accent-yellow)', desc: 'Publicam direto; aparece para você revisar e editar depois.' },
+      aprovacao: { cor: 'var(--accent-orange)', desc: 'Só aparece no calendário depois que você aprovar.' }
+  };
+  let modoPublicacao = 'aprovacao';
+  let chaveModoArrastando = false;
+
+  function pintarChaveModo(indice) {
+      const chave = document.getElementById('chave-modo');
+      const modo = MODOS_PUBLICACAO[indice];
+      chave.style.setProperty('--cor-modo', INFO_MODOS[modo].cor);
+      chave.setAttribute('aria-valuenow', String(indice));
+      chave.setAttribute('aria-valuetext', chave.querySelector(`span[data-i="${indice}"]`).textContent);
+      chave.querySelectorAll('span[data-i]').forEach(sp => sp.classList.toggle('ativo', Number(sp.dataset.i) === indice));
+      document.getElementById('chave-modo-desc').textContent = INFO_MODOS[modo].desc;
+  }
+
+  function posicionarChaveModo(indice) {
+      document.getElementById('chave-modo-botao').style.transform = `translateX(${indice * 100}%)`;
+      pintarChaveModo(indice);
+  }
+
+  async function salvarModoPublicacao(indice) {
+      const novo = MODOS_PUBLICACAO[indice];
+      if (novo === modoPublicacao) { posicionarChaveModo(indice); return; }
+      const anterior = modoPublicacao;
+      modoPublicacao = novo;
+      posicionarChaveModo(indice);
+      try {
+          await set(ref(db, 'config_publicacao'), {
+              modo: novo,
+              alteradoPor: auth.currentUser ? auth.currentUser.email : 'Desconhecido',
+              alteradoEm: Date.now()
+          });
+      } catch (err) {
+          console.error('Erro ao salvar o modo de publicação:', err);
+          modoPublicacao = anterior;
+          posicionarChaveModo(MODOS_PUBLICACAO.indexOf(anterior));
+          alert(`Não foi possível mudar o modo: ${err.message}`);
+      }
+  }
+
+  function ligarChaveModo() {
+      const chave = document.getElementById('chave-modo');
+      const botao = document.getElementById('chave-modo-botao');
+      const indiceNoPonto = (x) => {
+          const r = chave.getBoundingClientRect();
+          return Math.max(0, Math.min(2, Math.floor((x - r.left) / (r.width / 3))));
+      };
+      const seguirPonteiro = (x) => {
+          const r = chave.getBoundingClientRect();
+          const largura = botao.offsetWidth;
+          const pos = Math.max(0, Math.min(r.width - 4 - largura, x - r.left - 2 - largura / 2));
+          botao.style.transform = `translateX(${pos}px)`;
+          pintarChaveModo(indiceNoPonto(x));
+      };
+      chave.addEventListener('pointerdown', (e) => {
+          chaveModoArrastando = true;
+          chave.classList.add('arrastando');
+          chave.setPointerCapture(e.pointerId);
+          seguirPonteiro(e.clientX);
+      });
+      chave.addEventListener('pointermove', (e) => { if (chaveModoArrastando) seguirPonteiro(e.clientX); });
+      const soltar = (e) => {
+          if (!chaveModoArrastando) return;
+          chaveModoArrastando = false;
+          chave.classList.remove('arrastando');
+          salvarModoPublicacao(indiceNoPonto(e.clientX));
+      };
+      chave.addEventListener('pointerup', soltar);
+      chave.addEventListener('pointercancel', () => {
+          chaveModoArrastando = false;
+          chave.classList.remove('arrastando');
+          posicionarChaveModo(MODOS_PUBLICACAO.indexOf(modoPublicacao));
+      });
+      chave.addEventListener('keydown', (e) => {
+          const atual = MODOS_PUBLICACAO.indexOf(modoPublicacao);
+          if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); salvarModoPublicacao(Math.max(0, atual - 1)); }
+          if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); salvarModoPublicacao(Math.min(2, atual + 1)); }
+      });
+  }
+
+  function iniciarModoPublicacao() {
+      if (ehAdministrador()) {
+          document.getElementById('chave-modo-wrap').style.display = 'flex';
+          ligarChaveModo();
+      }
+      onValue(ref(db, 'config_publicacao'), (snapshot) => {
+          const cfg = snapshot.val() || {};
+          modoPublicacao = MODOS_PUBLICACAO.includes(cfg.modo) ? cfg.modo : 'aprovacao';
+          if (ehAdministrador() && !chaveModoArrastando) posicionarChaveModo(MODOS_PUBLICACAO.indexOf(modoPublicacao));
+      });
+  }
 
   function mostrarTela(tela) {
     document.getElementById('login-screen').style.display = tela === 'login' ? 'flex' : 'none';
@@ -1022,17 +1166,25 @@
       if (!ehAdministrador()) return;
       onValue(ref(db, 'eventos_pendentes'), (snapshot) => {
           eventosPendentesGlobais = snapshot.val() || {};
+          filaPendentesCarregada = true;
           window.renderizarPainelAprovacao();
-          // Ao entrar no Mov. Sociais, abre sozinho o primeiro evento aguardando aprovação
-          const chaves = Object.keys(eventosPendentesGlobais).sort();
-          if (!revisaoAutomaticaFeita && chaves.length) {
-              revisaoAutomaticaFeita = true;
-              window.abrirRevisaoPendente(chaves[0]);
-          }
+          abrirRevisaoAutomatica();
       });
   }
 
+  // Ao entrar no Mov. Sociais, o administrador já recebe a janela do primeiro item:
+  // primeiro os que aguardam aprovação, depois os publicados que aguardam revisão.
+  function abrirRevisaoAutomatica() {
+      if (revisaoAutomaticaFeita || !ehAdministrador() || !filaPendentesCarregada || !alertasCalendarioCarregados) return;
+      revisaoAutomaticaFeita = true;
+      const pendentes = Object.keys(eventosPendentesGlobais).sort();
+      if (pendentes.length) { window.abrirRevisaoPendente(pendentes[0]); return; }
+      const paraRevisar = chavesAguardandoRevisao();
+      if (paraRevisar.length) window.abrirRevisaoPublicado(paraRevisar[0]);
+  }
+
   function iniciarSistemaC2() {
+      iniciarModoPublicacao();
       iniciarFilaAprovacao();
       iniciarMovimentosAndamento();
       get(ref(db, 'estrutura_arvore')).then(snap => {
@@ -1116,6 +1268,9 @@
 
       onValue(ref(db, 'alertas_calendario'), (snapshot) => {
           alertasCalendarioGlobais = snapshot.val() || {};
+          alertasCalendarioCarregados = true;
+          window.renderizarPainelRevisao();
+          abrirRevisaoAutomatica();
           window.renderizarCalendarioTatico();
           verificarAlertasExpirados();
           if (window.CURRENT_SELECTED_DAY) window.selecionarDiaCalendario(window.CURRENT_SELECTED_DAY);
@@ -1380,7 +1535,52 @@ function prepararBotaoGravar(texto) {
     btn.disabled = false;
     btn.innerText = texto;
     document.getElementById('btn-modal-rejeitar').style.display = 'none';
+    revisandoPublicado = false;
 }
+
+// Eventos já publicados (modo "Revisar depois") que nenhum administrador revisou ainda
+function chavesAguardandoRevisao() {
+    return Object.keys(alertasCalendarioGlobais)
+        .filter(k => alertasCalendarioGlobais[k] && alertasCalendarioGlobais[k].aguardaRevisao)
+        .sort();
+}
+
+window.renderizarPainelRevisao = function() {
+    const painel = document.getElementById('painel-revisao');
+    if (!ehAdministrador()) { painel.style.display = 'none'; return; }
+    const lista = document.getElementById('lista-revisao');
+    const chaves = chavesAguardandoRevisao();
+    document.getElementById('qtd-revisao').innerText = chaves.length;
+    painel.style.display = chaves.length ? 'block' : 'none';
+    lista.innerHTML = '';
+    chaves.forEach(chave => {
+        const ev = alertasCalendarioGlobais[chave] || {};
+        const linha = document.createElement('div');
+        linha.style.cssText = 'display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; background: #111; padding: 6px 10px; border-radius: 5px;';
+        const info = document.createElement('span');
+        const dataBr = ev.dataAlerta ? ev.dataAlerta.split('-').reverse().join('/') : '--/--';
+        info.textContent = `🎯 ${ev.tituloOrigem || 'Evento'} — ${dataBr} ${ev.horaAlerta || ''} — publicado por ${ev.operador || 'desconhecido'}`;
+        const botao = document.createElement('button');
+        botao.className = 'btn-action';
+        botao.textContent = 'Revisar';
+        botao.onclick = () => window.abrirRevisaoPublicado(chave);
+        linha.append(info, botao);
+        lista.appendChild(linha);
+    });
+};
+
+// Abre um evento já publicado para o administrador editar; gravar marca como revisado
+window.abrirRevisaoPublicado = function(chave) {
+    const nota = alertasCalendarioGlobais[chave];
+    if (!nota) return;
+    window.abrirModalTatico(null, chave, nota.tituloOrigem || 'Evento Geral', 'direto');
+    document.getElementById('nota-alvo-titulo').innerText = `✏️ Já publicado — revisão de ${nota.operador || 'desconhecido'}`;
+    prepararBotaoGravar("✅ Salvar e Marcar como Revisado");
+    revisandoPublicado = true;
+    const remover = document.getElementById('btn-modal-rejeitar');
+    remover.innerText = '🗑️ Remover do Calendário';
+    remover.style.display = 'inline-block';
+};
 
 window.renderizarPainelAprovacao = function() {
     const painel = document.getElementById('painel-aprovacao');
@@ -1423,12 +1623,19 @@ window.abrirRevisaoPendente = function(chave) {
     document.getElementById('container-tempo').style.display = 'flex';
     document.getElementById('container-atrelar-movimento').style.display = 'block';
     prepararBotaoGravar("✅ Aprovar e Publicar");
+    document.getElementById('btn-modal-rejeitar').innerText = '🗑️ Rejeitar';
     document.getElementById('btn-modal-rejeitar').style.display = 'inline-block';
     document.getElementById('modal-overlay').style.display = 'block';
     document.getElementById('nota-modal').style.display = 'block';
 };
 
 window.rejeitarEventoPendente = async function() {
+    if (revisandoPublicado && contextoAtual === 'direto' && alvoAtualNota) {
+        if (!confirm('Remover este evento do calendário? Ele será apagado para todos.')) return;
+        await set(ref(db, `alertas_calendario/${alvoAtualNota}`), null);
+        window.fecharModalNota();
+        return;
+    }
     if (contextoAtual !== 'revisao' || !alvoAtualNota) return;
     if (!confirm('Rejeitar este evento? Ele será apagado e não aparecerá no calendário.')) return;
     await set(ref(db, `eventos_pendentes/${alvoAtualNota}`), null);
@@ -2065,8 +2272,9 @@ window.salvarNotaFirebase = async function() {
     if (contextoAtual === 'direto' || contextoAtual === 'revisao') {
         const revisao = contextoAtual === 'revisao';   // aprovador aprovando um evento da fila
         const uniqueKey = alvoAtualNota || ("CAL_" + Date.now()); 
-        // Evento novo de quem não é aprovador vai para a fila de aprovação (não aparece no calendário)
-        const aguardaAprovacao = !revisao && !alvoAtualNota && !ehAdministrador();
+        const admin = ehAdministrador();
+        // Evento novo de quem não é administrador, no modo "Aprovar antes", vai para a fila de aprovação (não aparece no calendário)
+        const aguardaAprovacao = !revisao && !alvoAtualNota && !admin && modoPublicacao === 'aprovacao';
         const notaRef = ref(db, `${aguardaAprovacao ? 'eventos_pendentes' : 'alertas_calendario'}/${uniqueKey}`);
         const origemRef = revisao ? ref(db, `eventos_pendentes/${uniqueKey}`) : notaRef;
         
@@ -2081,6 +2289,13 @@ window.salvarNotaFirebase = async function() {
             if (!tituloFinal || tituloFinal === "Evento Geral") {
                  tituloFinal = dadosExistentes.tituloOrigem || "Evento Geral";
             }
+
+            // Publicado por quem não é administrador: fica marcado para revisão no modo "Revisar depois"
+            // (e, fora do modo "Livre", também quando edita um evento já publicado). Continua marcado até
+            // um administrador gravar o evento.
+            const marcarRevisao = !aguardaAprovacao && !revisao && !admin &&
+                (modoPublicacao !== 'livre' || !!dadosExistentes.aguardaRevisao);
+            const revisouAgora = admin && !revisao && !!dadosExistentes.aguardaRevisao;
           
             set(notaRef, { 
                 texto, 
@@ -2092,15 +2307,19 @@ window.salvarNotaFirebase = async function() {
                 clima: dadosClimaticos || dadosExistentes.clima || "",
                 movimentoAtrelado: movimentoAtreladoOriginal,
                 movimentosAtrelados: movimentosAtrelados,     
-                operador: revisao ? (dadosExistentes.operador || user) : user, 
-                time: revisao ? (dadosExistentes.time || obterHoraBrasilia()) : obterHoraBrasilia(), 
+                operador: (revisao || revisouAgora) ? (dadosExistentes.operador || user) : user, 
+                time: (revisao || revisouAgora) ? (dadosExistentes.time || obterHoraBrasilia()) : obterHoraBrasilia(), 
                 tituloOrigem: tituloFinal,
                 isDirectCalendar: true, 
                 keyId: uniqueKey,
                 numeroManifestantes: dadosExistentes.numeroManifestantes || null,
                 textoBruto: window.CURRENT_IA_TEXTO_BRUTO || dadosExistentes.textoBruto || "",
                 ...(aguardaAprovacao ? { dataEnvio: dataHojeISO } : {}),
-                ...(revisao ? { aprovadoPor: user, aprovadoEm: `${dataHojeISO} ${obterHoraBrasilia()}` } : {})
+                ...(revisao ? { aprovadoPor: user, aprovadoEm: `${dataHojeISO} ${obterHoraBrasilia()}` }
+                           : (dadosExistentes.aprovadoPor ? { aprovadoPor: dadosExistentes.aprovadoPor, aprovadoEm: dadosExistentes.aprovadoEm || "" } : {})),
+                ...(marcarRevisao ? { aguardaRevisao: true } : {}),
+                ...(revisouAgora ? { revisadoPor: user, revisadoEm: `${dataHojeISO} ${obterHoraBrasilia()}` }
+                                 : (!marcarRevisao && dadosExistentes.revisadoPor ? { revisadoPor: dadosExistentes.revisadoPor, revisadoEm: dadosExistentes.revisadoEm || "" } : {}))
             });
             if (revisao) await set(origemRef, null);   // saiu da fila: agora está no calendário
             if (aguardaAprovacao) alert("✅ Evento enviado para aprovação.\n\nEle aparecerá no calendário depois de aprovado.");
