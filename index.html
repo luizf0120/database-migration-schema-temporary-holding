@@ -134,6 +134,28 @@
   }
   .topo-modulos button:hover { color: #fff; border-color: #888; }
 
+  /* ===== Painel de usuários (só administradores) ===== */
+  #painel-usuarios { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 20500; backdrop-filter: blur(2px); align-items: center; justify-content: center; }
+  #painel-usuarios .pu-caixa { background: var(--card-bg); border: 1px solid var(--accent-blue); border-radius: 8px; padding: 22px; width: 520px; max-width: 94%; max-height: 86vh; display: flex; flex-direction: column; box-shadow: 0 15px 40px rgba(0,0,0,0.9); }
+  #painel-usuarios h4 { margin: 0 0 12px 0; color: var(--accent-blue); font-size: 16px; border-bottom: 1px solid #333; padding-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+  #painel-usuarios .pu-fechar { background: none; border: none; color: #999; font-size: 20px; cursor: pointer; }
+  #painel-usuarios .pu-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+  #painel-usuarios .pu-form input[type=email] { flex: 1; min-width: 180px; background: #111; border: 1px solid #444; color: #eee; border-radius: 5px; padding: 8px 10px; font-family: inherit; }
+  #painel-usuarios .pu-form label { font-size: 12px; color: #bbb; display: flex; align-items: center; gap: 5px; cursor: pointer; }
+  #painel-usuarios button.pu-btn { border: 1px solid #555; background: #1b1b1b; color: #ddd; border-radius: 5px; padding: 6px 10px; font-size: 12px; cursor: pointer; font-family: inherit; }
+  #painel-usuarios button.pu-btn:hover { border-color: #999; color: #fff; }
+  #painel-usuarios button.pu-add { background: var(--accent-green); border-color: var(--accent-green); color: #fff; font-weight: bold; }
+  #painel-usuarios button.pu-del { border-color: var(--accent-red); color: var(--accent-red); }
+  #painel-usuarios button:disabled { opacity: 0.35; cursor: not-allowed; }
+  #painel-usuarios .pu-msg { font-size: 12px; min-height: 16px; margin-bottom: 8px; color: #999; }
+  #painel-usuarios .pu-lista { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+  #painel-usuarios .pu-linha { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #2c2c2c; border-radius: 6px; background: #121212; }
+  #painel-usuarios .pu-email { flex: 1; font-size: 13px; word-break: break-all; }
+  #painel-usuarios .pu-tag { font-size: 10px; font-weight: bold; padding: 2px 7px; border-radius: 10px; white-space: nowrap; }
+  #painel-usuarios .pu-tag.admin { background: var(--accent-yellow); color: #000; }
+  #painel-usuarios .pu-tag.dono { background: var(--accent-orange); color: #000; }
+  #painel-usuarios .pu-nota { font-size: 11px; color: #777; margin-top: 10px; line-height: 1.4; }
+
   .header-container { display: flex; justify-content: space-between; align-items: center; padding: 10px 40px; margin-bottom: 10px; }
   .header-title { font-size: 24px; font-weight: bold; letter-spacing: 1px; display: flex; flex-direction: column; }
   .date-badge { font-size: 12px; color: #888; margin-top: 4px; font-weight: normal; }
@@ -534,7 +556,7 @@
 
 <div id="app-content">
   <div class="topo-modulos">
-    <button type="button" id="btn-trocar-modulo">↩ Módulos</button>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;"><button type="button" id="btn-trocar-modulo">↩ Módulos</button><button type="button" id="btn-usuarios" style="display: none;">👤 Usuários</button></div>
     <div class="chave-modo-wrap" id="chave-modo-wrap">
       <span>Cadastros dos operadores:</span>
       <div class="chave-modo" id="chave-modo" role="slider" tabindex="0" aria-label="Modo de publicação dos cadastros" aria-valuemin="0" aria-valuemax="2" aria-valuenow="2">
@@ -769,6 +791,20 @@
     </div>
 </div>
 
+<div id="painel-usuarios" onclick="if (event.target === this) window.fecharPainelUsuarios()">
+  <div class="pu-caixa">
+    <h4><span>👤 Usuários com acesso</span><button class="pu-fechar" onclick="window.fecharPainelUsuarios()">✕</button></h4>
+    <div class="pu-form">
+      <input type="email" id="pu-email" placeholder="email@exemplo.com" autocomplete="off">
+      <label><input type="checkbox" id="pu-admin"> Administrador</label>
+      <button class="pu-btn pu-add" id="pu-adicionar" onclick="window.adicionarUsuario()">＋ Adicionar</button>
+    </div>
+    <div class="pu-msg" id="pu-msg"></div>
+    <div class="pu-lista" id="pu-lista"><div style="color:#666; font-size:12px; text-align:center;">Carregando...</div></div>
+    <div class="pu-nota">Vale para login com Google: a pessoa entra com a conta Google desse e-mail. Contas de e-mail/senha continuam sendo criadas no console do Firebase. Quem é <b>dono</b> está fixo no código e não pode ser removido por aqui.</div>
+  </div>
+</div>
+
 <div id="modal-excluir-arvore">
     <h4 id="excluir-titulo">🗑️ Excluir</h4>
     <p id="excluir-pergunta"></p>
@@ -910,7 +946,14 @@
 
   // Administradores: aprovam os eventos novos antes de irem ao calendário e podem apagar itens da árvore
   const ADMINISTRADORES = ['luiz.silva07@pm.pr.gov.br', 'luizf.0120@gmail.com'];
-  const ehAdministrador = () => !!(auth.currentUser && ADMINISTRADORES.includes((auth.currentUser.email || '').toLowerCase()));
+  // Administradores extras cadastrados pelo painel "Usuários" ficam em administradores/{email com , no lugar de .} = true
+  let souAdminDinamico = false;
+  const ehAdministrador = () => !!(auth.currentUser && (ADMINISTRADORES.includes((auth.currentUser.email || '').toLowerCase()) || souAdminDinamico));
+  async function lerAdminDinamico(user) {
+    if (!user || !user.email) return false;
+    try { return (await get(ref(db, `administradores/${chaveEmail(user.email)}`))).val() === true; }
+    catch (e) { return false; }   // sem permissão = não é administrador
+  }
   let eventosPendentesGlobais = {};
   let revisaoAutomaticaFeita = false;
   let filaPendentesCarregada = false;
@@ -1010,6 +1053,8 @@
       if (ehAdministrador()) {
           document.getElementById('chave-modo-wrap').style.display = 'flex';
           ligarChaveModo();
+          document.getElementById('btn-usuarios').style.display = '';
+          document.getElementById('btn-usuarios').addEventListener('click', () => window.abrirPainelUsuarios());
       }
       onValue(ref(db, 'config_publicacao'), (snapshot) => {
           const cfg = snapshot.val() || {};
@@ -1040,6 +1085,104 @@
     mostrarTela('escolha');
   });
 
+  /* =====================================================================
+     PAINEL DE USUÁRIOS (só administradores)
+     usuarios_autorizados/{chave} = true  → pode entrar com Google
+     administradores/{chave}      = true  → é administrador
+     ===================================================================== */
+  let puAutorizados = {}, puAdmins = {}, puDesligar = [];
+  const emailDaChave = (k) => k.replace(/,/g, '.');
+  const puMsg = (t, cor) => { const m = document.getElementById('pu-msg'); m.textContent = t || ''; m.style.color = cor || '#999'; };
+
+  function puRenderizar() {
+      const lista = document.getElementById('pu-lista');
+      const eu = (auth.currentUser && auth.currentUser.email || '').toLowerCase();
+      const chaves = new Set([...Object.keys(puAutorizados), ...Object.keys(puAdmins), ...ADMINISTRADORES.map(chaveEmail)]);
+      const linhas = [...chaves].map(k => ({
+          k, email: emailDaChave(k),
+          dono: ADMINISTRADORES.includes(emailDaChave(k)),
+          admin: puAdmins[k] === true,
+          acesso: puAutorizados[k] === true
+      })).sort((a, b) => (b.dono - a.dono) || ((b.admin) - (a.admin)) || a.email.localeCompare(b.email));
+      lista.innerHTML = '';
+      if (!linhas.length) { lista.innerHTML = '<div style="color:#666; font-size:12px; text-align:center;">Nenhum usuário cadastrado.</div>'; return; }
+      linhas.forEach(u => {
+          const linha = document.createElement('div'); linha.className = 'pu-linha';
+          const email = document.createElement('span'); email.className = 'pu-email'; email.textContent = u.email;
+          if (!u.acesso && !u.dono) { email.style.color = '#777'; email.title = 'Administrador sem acesso de login cadastrado'; }
+          linha.appendChild(email);
+          if (u.dono || u.admin) {
+              const tag = document.createElement('span'); tag.className = 'pu-tag ' + (u.dono ? 'dono' : 'admin');
+              tag.textContent = u.dono ? 'DONO' : 'ADMIN'; linha.appendChild(tag);
+          }
+          const souEu = u.email === eu;
+          const bAdmin = document.createElement('button'); bAdmin.className = 'pu-btn';
+          bAdmin.textContent = u.admin ? 'Tirar admin' : 'Tornar admin';
+          bAdmin.disabled = u.dono || (souEu && u.admin);
+          if (souEu && u.admin) bAdmin.title = 'Você não pode tirar o seu próprio acesso de administrador';
+          bAdmin.onclick = () => window.alternarAdmin(u.k, !u.admin);
+          const bDel = document.createElement('button'); bDel.className = 'pu-btn pu-del'; bDel.textContent = 'Excluir';
+          bDel.disabled = u.dono || souEu;
+          bDel.onclick = () => window.excluirUsuario(u.k);
+          if (!u.dono) { linha.appendChild(bAdmin); linha.appendChild(bDel); }
+          lista.appendChild(linha);
+      });
+  }
+
+  window.abrirPainelUsuarios = function() {
+      if (!ehAdministrador()) return;
+      document.getElementById('painel-usuarios').style.display = 'flex';
+      puMsg('');
+      const erro = (e) => { console.error(e); puMsg('Sem permissão para ler a lista. Confira se as regras novas do banco foram publicadas.', 'var(--accent-red)'); };
+      puDesligar.forEach(f => f()); puDesligar = [
+          onValue(ref(db, 'usuarios_autorizados'), (snap) => { puAutorizados = snap.val() || {}; puRenderizar(); }, erro),
+          onValue(ref(db, 'administradores'), (snap) => { puAdmins = snap.val() || {}; puRenderizar(); }, erro)
+      ];
+      setTimeout(() => document.getElementById('pu-email').focus(), 50);
+  };
+  window.fecharPainelUsuarios = function() {
+      document.getElementById('painel-usuarios').style.display = 'none';
+      puDesligar.forEach(f => f()); puDesligar = [];
+  };
+
+  window.adicionarUsuario = async function() {
+      const campo = document.getElementById('pu-email');
+      const email = campo.value.trim().toLowerCase();
+      if (!/^[^\s@,#$\[\]\/]+@[^\s@,#$\[\]\/]+\.[^\s@,#$\[\]\/]+$/.test(email)) { puMsg('E-mail inválido.', 'var(--accent-red)'); return; }
+      const k = chaveEmail(email), admin = document.getElementById('pu-admin').checked;
+      const btn = document.getElementById('pu-adicionar'); btn.disabled = true;
+      try {
+          await set(ref(db, `usuarios_autorizados/${k}`), true);
+          if (admin) await set(ref(db, `administradores/${k}`), true);
+          campo.value = ''; document.getElementById('pu-admin').checked = false;
+          puMsg(`${email} adicionado${admin ? ' como administrador' : ''}.`, 'var(--accent-green)');
+      } catch (e) { console.error(e); puMsg('Não foi possível salvar (sem permissão no banco).', 'var(--accent-red)'); }
+      btn.disabled = false;
+  };
+  document.getElementById('pu-email').addEventListener('keydown', (e) => { if (e.key === 'Enter') window.adicionarUsuario(); if (e.key === 'Escape') window.fecharPainelUsuarios(); });
+
+  window.alternarAdmin = async function(k, tornar) {
+      const email = emailDaChave(k);
+      if (ADMINISTRADORES.includes(email)) return;
+      if (!tornar && !confirm(`Tirar o acesso de administrador de ${email}?`)) return;
+      try {
+          await set(ref(db, `administradores/${k}`), tornar ? true : null);
+          if (tornar) await set(ref(db, `usuarios_autorizados/${k}`), true);
+          puMsg(`${email} ${tornar ? 'agora é administrador' : 'não é mais administrador'}.`, 'var(--accent-green)');
+      } catch (e) { console.error(e); puMsg('Não foi possível salvar (sem permissão no banco).', 'var(--accent-red)'); }
+  };
+
+  window.excluirUsuario = async function(k) {
+      const email = emailDaChave(k);
+      if (ADMINISTRADORES.includes(email)) return;
+      if (!confirm(`Excluir ${email}? A pessoa perde o acesso no próximo login.`)) return;
+      try {
+          await set(ref(db, `administradores/${k}`), null);
+          await set(ref(db, `usuarios_autorizados/${k}`), null);
+          puMsg(`${email} excluído.`, 'var(--accent-green)');
+      } catch (e) { console.error(e); puMsg('Não foi possível excluir (sem permissão no banco).', 'var(--accent-red)'); }
+  };
+
   onAuthStateChanged(auth, async (user) => {
     if (user) {
         const msg = document.getElementById('msg-erro'); msg.innerText = "Verificando autorização...";
@@ -1051,6 +1194,7 @@
         msg.innerText = "";
         document.getElementById('connection-status').innerText = `Operador: ${user.email} | Sincronizado 🟢`;
         document.getElementById('choice-user').innerText = `Operador: ${user.email}`;
+        souAdminDinamico = await lerAdminDinamico(user);
         let modulo = null;
         try { modulo = sessionStorage.getItem('modulo'); } catch (e) {}
         if (modulo === 'mov') abrirMovSociais(); else mostrarTela('escolha');
