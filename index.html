@@ -156,6 +156,20 @@
   #painel-usuarios .pu-tag.dono { background: var(--accent-orange); color: #000; }
   #painel-usuarios .pu-nota { font-size: 11px; color: #777; margin-top: 10px; line-height: 1.4; }
 
+  /* ===== Intercâmbio: eventos recebidos da outra unidade ===== */
+  #painel-intercambio { display: none; margin: 0 40px 15px; padding: 12px 16px; border: 1px solid #00bcd4; border-radius: 8px; background: #061a1c; box-shadow: 0 0 12px rgba(0,188,212,0.25); }
+  #painel-intercambio .ix-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  #painel-intercambio .ix-titulo { font-weight: bold; color: #00bcd4; }
+  #painel-intercambio .ix-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #12393d; border-radius: 6px; background: #0b1416; }
+  #painel-intercambio .ix-info { flex: 1; font-size: 13px; line-height: 1.4; }
+  #painel-intercambio .ix-sub { font-size: 11px; color: #7aa; }
+  #painel-intercambio button { background: #00bcd4; color: #000; border: none; border-radius: 5px; padding: 6px 12px; font-weight: bold; cursor: pointer; font-family: inherit; font-size: 12px; }
+  #painel-intercambio button.ix-avisos { background: none; color: #00bcd4; border: 1px solid #00bcd4; font-weight: normal; }
+  #painel-usuarios .pu-ix { border-top: 1px solid #333; margin-top: 14px; padding-top: 12px; font-size: 12px; color: #bbb; }
+  #painel-usuarios .pu-ix code { background: #000; border: 1px solid #333; padding: 3px 6px; border-radius: 4px; color: #0f0; word-break: break-all; user-select: all; }
+  #painel-usuarios .pu-ix input { flex: 1; min-width: 160px; background: #111; border: 1px solid #444; color: #eee; border-radius: 5px; padding: 7px 9px; font-family: inherit; }
+  @media (max-width: 768px) { #painel-intercambio { margin: 0 15px 15px; } }
+
   .header-container { display: flex; justify-content: space-between; align-items: center; padding: 10px 40px; margin-bottom: 10px; }
   .header-title { font-size: 24px; font-weight: bold; letter-spacing: 1px; display: flex; flex-direction: column; }
   .date-badge { font-size: 12px; color: #888; margin-top: 4px; font-weight: normal; }
@@ -556,7 +570,7 @@
 
 <div id="app-content">
   <div class="topo-modulos">
-    <div style="display: flex; gap: 8px; flex-wrap: wrap;"><button type="button" id="btn-trocar-modulo">↩ Módulos</button><button type="button" id="btn-usuarios" style="display: none;">👤 Usuários</button></div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;"><button type="button" id="btn-trocar-modulo">↩ Módulos</button><button type="button" id="btn-usuarios" style="display: none;">👤 Usuários</button><select id="sel-unidade" title="Unidade em exibição" style="display: none; background: #111; color: #ddd; border: 1px solid #555; border-radius: 15px; padding: 4px 10px; font-family: inherit; font-size: 12px;"></select></div>
     <div class="chave-modo-wrap" id="chave-modo-wrap">
       <span>Cadastros dos operadores:</span>
       <div class="chave-modo" id="chave-modo" role="slider" tabindex="0" aria-label="Modo de publicação dos cadastros" aria-valuemin="0" aria-valuemax="2" aria-valuenow="2">
@@ -578,6 +592,19 @@
       <input type="text" id="campoBusca" class="search-input" placeholder="Buscar alvo/notícia..." oninput="window.realizarBusca()">
       <div class="search-results" id="caixaResultados"></div>
     </div>
+  </div>
+
+  <div id="painel-sugestoes" style="display: none; margin: 0 40px 15px; padding: 12px 16px; border: 1px solid #8bc34a; border-radius: 8px; background: #0f1a06;">
+    <div style="font-weight: bold; color: #8bc34a; margin-bottom: 8px;">🌳 Movimentos novos de outras unidades — adicionar na árvore da AESI? <span id="qtd-sugestoes">0</span></div>
+    <div id="lista-sugestoes" style="display: flex; flex-direction: column; gap: 6px;"></div>
+  </div>
+
+  <div id="painel-intercambio">
+    <div class="ix-topo">
+      <span class="ix-titulo">📨 Eventos recebidos de outras unidades: <span id="ix-qtd">0</span></span>
+      <button type="button" class="ix-avisos" id="ix-ativar-avisos" style="display: none;" onclick="window.ativarAvisosIntercambio()">🔔 Ativar avisos no navegador</button>
+    </div>
+    <div id="ix-lista" style="display: flex; flex-direction: column; gap: 6px;"></div>
   </div>
 
   <div id="painel-aprovacao" style="display: none; margin: 0 40px 15px; padding: 12px 16px; border: 1px solid var(--accent-orange); border-radius: 8px; background: #1a1206;">
@@ -738,6 +765,7 @@
     <div class="nota-actions">
         <button class="btn-fechar-nota" onclick="window.fecharModalNota()">Cancelar</button>
         <button id="btn-modal-rejeitar" class="btn-fechar-nota" style="display: none; background: var(--accent-red); color: #fff;" onclick="window.rejeitarEventoPendente()">🗑️ Rejeitar</button>
+        <button id="btn-modal-descartar-ix" class="btn-fechar-nota" style="display: none; background: var(--accent-red); color: #fff;" onclick="window.descartarIntercambio()">🗑️ Descartar</button>
         <button id="btn-modal-gravar" class="btn-salvar-nota" onclick="window.salvarNotaFirebase()">Gravar Alerta</button>
     </div>
 </div>
@@ -793,7 +821,7 @@
 
 <div id="painel-usuarios" onclick="if (event.target === this) window.fecharPainelUsuarios()">
   <div class="pu-caixa">
-    <h4><span>👤 Usuários com acesso</span><button class="pu-fechar" onclick="window.fecharPainelUsuarios()">✕</button></h4>
+    <h4><span>👤 Usuários — <span id="pu-unidade"></span></span><button class="pu-fechar" onclick="window.fecharPainelUsuarios()">✕</button></h4>
     <div class="pu-form">
       <input type="email" id="pu-email" placeholder="email@exemplo.com" autocomplete="off">
       <label><input type="checkbox" id="pu-admin"> Administrador</label>
@@ -801,7 +829,7 @@
     </div>
     <div class="pu-msg" id="pu-msg"></div>
     <div class="pu-lista" id="pu-lista"><div style="color:#666; font-size:12px; text-align:center;">Carregando...</div></div>
-    <div class="pu-nota">Vale para login com Google: a pessoa entra com a conta Google desse e-mail. Contas de e-mail/senha continuam sendo criadas no console do Firebase. Quem é <b>dono</b> está fixo no código e não pode ser removido por aqui.</div>
+    <div class="pu-nota">Vale para login com Google: a pessoa entra com a conta Google desse e-mail. Contas de e-mail/senha continuam sendo criadas no console do Firebase. Quem é <b>dono</b> está fixo no código e não pode ser removido por aqui. Um e-mail fica em uma unidade só: se já for da AESI, ele continua entrando na AESI.</div>
   </div>
 </div>
 
@@ -831,9 +859,38 @@
     appId: "1:957926070108:web:6673062b6e703d9e741399"
   };
 
+  /* =====================================================================
+     UNIDADES — o mesmo site e o mesmo banco atendem mais de uma unidade.
+     A AESI usa a raiz do banco (como sempre). As outras ficam em unidades/<id>/...
+     Usuário de outra unidade: membros_unidades/<email com , no lugar de .> = "<id>"
+     ===================================================================== */
+  const UNIDADES = {
+    aesi: {
+      nome: 'AESI BPCHOQUE',
+      siglas: ['PMPR', 'CME', 'BPCHOQUE', 'AESI'],
+      prefixo: '',
+      adminPrincipal: 'luiz.silva07@pm.pr.gov.br',   // recebe a pergunta de público real dos eventos vencidos
+      clima: { lat: -25.4278, lon: -49.2731 }
+    },
+    ali33: {
+      nome: 'ALI 33º BPM',
+      siglas: ['PMPR', '1º CRPM', '33º BPM', 'ALI'],
+      prefixo: 'unidades/ali33/',
+      adminPrincipal: 'rogerio.ribas@pm.pr.gov.br',
+      clima: { lat: -25.4278, lon: -49.2731 }        // ajustar para a cidade da unidade
+    }
+  };
+  let unidadeHome = 'aesi';     // unidade do usuário logado
+  let unidadeAtual = 'aesi';    // unidade que está sendo vista (admins da AESI podem trocar)
+  let PREFIXO = '';
+  const UN = () => UNIDADES[unidadeAtual];
+  const cabecalhoWhats = () => UN().siglas.map(sg => `*${sg}*`).join('\n');
+  const ultimaSigla = () => UN().siglas[UN().siglas.length - 1];
+
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const db = getDatabase(app);
+  const refU = (caminho) => ref(db, PREFIXO + caminho);
 
   window.caminhoAtualAdicao = [];
   let vistosGlobais = [];
@@ -948,7 +1005,10 @@
   const ADMINISTRADORES = ['luiz.silva07@pm.pr.gov.br', 'luizf.0120@gmail.com'];
   // Administradores extras cadastrados pelo painel "Usuários" ficam em administradores/{email com , no lugar de .} = true
   let souAdminDinamico = false;
-  const ehAdministrador = () => !!(auth.currentUser && (ADMINISTRADORES.includes((auth.currentUser.email || '').toLowerCase()) || souAdminDinamico));
+  let souAdminUnidade = false;   // administrador da própria unidade (fora da AESI)
+  // Admin da AESI (fixo no código ou cadastrado em administradores/) vale para todas as unidades
+  const ehSuperAdmin = () => !!(auth.currentUser && (ADMINISTRADORES.includes((auth.currentUser.email || '').toLowerCase()) || souAdminDinamico));
+  const ehAdministrador = () => ehSuperAdmin() || (unidadeAtual === unidadeHome && unidadeHome !== 'aesi' && souAdminUnidade);
   async function lerAdminDinamico(user) {
     if (!user || !user.email) return false;
     try { return (await get(ref(db, `administradores/${chaveEmail(user.email)}`))).val() === true; }
@@ -996,7 +1056,7 @@
       modoPublicacao = novo;
       posicionarChaveModo(indice);
       try {
-          await set(ref(db, 'config_publicacao'), {
+          await set(refU('config_publicacao'), {
               modo: novo,
               alteradoPor: auth.currentUser ? auth.currentUser.email : 'Desconhecido',
               alteradoEm: Date.now()
@@ -1054,9 +1114,19 @@
           document.getElementById('chave-modo-wrap').style.display = 'flex';
           ligarChaveModo();
           document.getElementById('btn-usuarios').style.display = '';
+          if (ehSuperAdmin()) {
+              const sel = document.getElementById('sel-unidade');
+              sel.innerHTML = '';
+              Object.entries(UNIDADES).forEach(([id, u]) => { const o = document.createElement('option'); o.value = id; o.textContent = '🏢 ' + u.nome; sel.appendChild(o); });
+              sel.value = unidadeAtual; sel.style.display = '';
+              sel.onchange = () => {
+                  try { sessionStorage.setItem('unidadeVisao', sel.value); sessionStorage.setItem('modulo', 'mov'); } catch (e) {}
+                  location.reload();
+              };
+          }
           document.getElementById('btn-usuarios').addEventListener('click', () => window.abrirPainelUsuarios());
       }
-      onValue(ref(db, 'config_publicacao'), (snapshot) => {
+      onValue(refU('config_publicacao'), (snapshot) => {
           const cfg = snapshot.val() || {};
           modoPublicacao = MODOS_PUBLICACAO.includes(cfg.modo) ? cfg.modo : 'aprovacao';
           if (ehAdministrador() && !chaveModoArrastando) posicionarChaveModo(MODOS_PUBLICACAO.indexOf(modoPublicacao));
@@ -1071,6 +1141,7 @@
 
   function abrirMovSociais() {
     try { sessionStorage.setItem('modulo', 'mov'); } catch (e) {}
+    document.getElementById('btn-trocar-modulo').style.display = unidadeHome === 'aesi' ? '' : 'none';
     mostrarTela('mov');
     if (!sistemaC2Iniciado) { sistemaC2Iniciado = true; iniciarSistemaC2(); }
   }
@@ -1091,16 +1162,18 @@
      administradores/{chave}      = true  → é administrador
      ===================================================================== */
   let puAutorizados = {}, puAdmins = {}, puDesligar = [];
+  // Donos (fixos no código) só existem na AESI
+  const donosAtuais = () => unidadeAtual === 'aesi' ? ADMINISTRADORES : [];
   const emailDaChave = (k) => k.replace(/,/g, '.');
   const puMsg = (t, cor) => { const m = document.getElementById('pu-msg'); m.textContent = t || ''; m.style.color = cor || '#999'; };
 
   function puRenderizar() {
       const lista = document.getElementById('pu-lista');
       const eu = (auth.currentUser && auth.currentUser.email || '').toLowerCase();
-      const chaves = new Set([...Object.keys(puAutorizados), ...Object.keys(puAdmins), ...ADMINISTRADORES.map(chaveEmail)]);
+      const chaves = new Set([...Object.keys(puAutorizados), ...Object.keys(puAdmins), ...donosAtuais().map(chaveEmail)]);
       const linhas = [...chaves].map(k => ({
           k, email: emailDaChave(k),
-          dono: ADMINISTRADORES.includes(emailDaChave(k)),
+          dono: donosAtuais().includes(emailDaChave(k)),
           admin: puAdmins[k] === true,
           acesso: puAutorizados[k] === true
       })).sort((a, b) => (b.dono - a.dono) || ((b.admin) - (a.admin)) || a.email.localeCompare(b.email));
@@ -1124,7 +1197,7 @@
           const bDel = document.createElement('button'); bDel.className = 'pu-btn pu-del'; bDel.textContent = 'Excluir';
           bDel.disabled = u.dono || souEu;
           bDel.onclick = () => window.excluirUsuario(u.k);
-          if (!u.dono) { linha.appendChild(bAdmin); linha.appendChild(bDel); }
+          linha.appendChild(bAdmin); linha.appendChild(bDel);
           lista.appendChild(linha);
       });
   }
@@ -1132,11 +1205,12 @@
   window.abrirPainelUsuarios = function() {
       if (!ehAdministrador()) return;
       document.getElementById('painel-usuarios').style.display = 'flex';
+      document.getElementById('pu-unidade').textContent = UN().nome;
       puMsg('');
       const erro = (e) => { console.error(e); puMsg('Sem permissão para ler a lista. Confira se as regras novas do banco foram publicadas.', 'var(--accent-red)'); };
       puDesligar.forEach(f => f()); puDesligar = [
-          onValue(ref(db, 'usuarios_autorizados'), (snap) => { puAutorizados = snap.val() || {}; puRenderizar(); }, erro),
-          onValue(ref(db, 'administradores'), (snap) => { puAdmins = snap.val() || {}; puRenderizar(); }, erro)
+          onValue(refU('usuarios_autorizados'), (snap) => { puAutorizados = snap.val() || {}; puRenderizar(); }, erro),
+          onValue(refU('administradores'), (snap) => { puAdmins = snap.val() || {}; puRenderizar(); }, erro)
       ];
       setTimeout(() => document.getElementById('pu-email').focus(), 50);
   };
@@ -1152,8 +1226,9 @@
       const k = chaveEmail(email), admin = document.getElementById('pu-admin').checked;
       const btn = document.getElementById('pu-adicionar'); btn.disabled = true;
       try {
-          await set(ref(db, `usuarios_autorizados/${k}`), true);
-          if (admin) await set(ref(db, `administradores/${k}`), true);
+          if (unidadeAtual !== 'aesi') await set(ref(db, `membros_unidades/${k}`), unidadeAtual);
+          await set(refU(`usuarios_autorizados/${k}`), true);
+          if (admin) await set(refU(`administradores/${k}`), true);
           campo.value = ''; document.getElementById('pu-admin').checked = false;
           puMsg(`${email} adicionado${admin ? ' como administrador' : ''}.`, 'var(--accent-green)');
       } catch (e) { console.error(e); puMsg('Não foi possível salvar (sem permissão no banco).', 'var(--accent-red)'); }
@@ -1163,30 +1238,287 @@
 
   window.alternarAdmin = async function(k, tornar) {
       const email = emailDaChave(k);
-      if (ADMINISTRADORES.includes(email)) return;
+      if (donosAtuais().includes(email)) return;
       if (!tornar && !confirm(`Tirar o acesso de administrador de ${email}?`)) return;
       try {
-          await set(ref(db, `administradores/${k}`), tornar ? true : null);
-          if (tornar) await set(ref(db, `usuarios_autorizados/${k}`), true);
+          await set(refU(`administradores/${k}`), tornar ? true : null);
+          if (tornar && unidadeAtual !== 'aesi') await set(ref(db, `membros_unidades/${k}`), unidadeAtual);
+          if (tornar) await set(refU(`usuarios_autorizados/${k}`), true);
           puMsg(`${email} ${tornar ? 'agora é administrador' : 'não é mais administrador'}.`, 'var(--accent-green)');
       } catch (e) { console.error(e); puMsg('Não foi possível salvar (sem permissão no banco).', 'var(--accent-red)'); }
   };
 
   window.excluirUsuario = async function(k) {
       const email = emailDaChave(k);
-      if (ADMINISTRADORES.includes(email)) return;
+      if (donosAtuais().includes(email)) return;
       if (!confirm(`Excluir ${email}? A pessoa perde o acesso no próximo login.`)) return;
       try {
-          await set(ref(db, `administradores/${k}`), null);
-          await set(ref(db, `usuarios_autorizados/${k}`), null);
+          await set(refU(`administradores/${k}`), null);
+          await set(refU(`usuarios_autorizados/${k}`), null);
+          if (unidadeAtual !== 'aesi') await set(ref(db, `membros_unidades/${k}`), null);
           puMsg(`${email} excluído.`, 'var(--accent-green)');
       } catch (e) { console.error(e); puMsg('Não foi possível excluir (sem permissão no banco).', 'var(--accent-red)'); }
+  };
+
+  /* =====================================================================
+     INTERCÂMBIO COM A OUTRA UNIDADE
+     Envio: grava em <prefixo da outra unidade>intercambio_entrada/{id} (as regras só deixam criar, não ler).
+     Recebimento: <prefixo desta unidade>intercambio_entrada/{id}. Quando alguém salva ou descarta,
+            o item ganha tratadoPor/acao e some para todos.
+     ===================================================================== */
+  let intercambioRecebidos = {};
+  let intercambioAberto = null;   // id do recebido aberto na janela de cadastro
+  const IX_AVISADOS = () => 'intercambio_avisados_' + unidadeAtual;
+
+  async function enviarIntercambio(ev) {
+      const corta = (v, n) => String(v || '').slice(0, n);
+      const id = `IX_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const dados = {
+          titulo: corta(ev.titulo, 300) || 'Evento Geral',
+          texto: corta(ev.texto, 20000),
+          local: corta(ev.local, 500),
+          dataAlerta: corta(ev.dataAlerta, 10),
+          horaAlerta: corta(ev.horaAlerta, 10),
+          linkPublicacao: corta(ev.linkPublicacao, 1000),
+          movimentos: corta(ev.movimentos, 2000),
+          enviadoPor: corta(auth.currentUser && auth.currentUser.email, 200),
+          unidadeOrigem: corta(UN().nome, 100),
+          unidadeOrigemId: unidadeAtual,
+          enviadoEm: Date.now()
+      };
+      const falhas = [];
+      for (const [uid, u] of Object.entries(UNIDADES)) {
+          if (uid === unidadeAtual) continue;
+          try { await set(ref(db, `${u.prefixo}intercambio_entrada/${id}`), dados); }
+          catch (e) { console.error('Intercâmbio: falha ao enviar para', uid, e); falhas.push(u.nome); }
+      }
+      if (falhas.length) alert(`⚠️ O evento foi salvo aqui, mas não foi entregue para: ${falhas.join(', ')}.`);
+  }
+
+  async function marcarIntercambioTratado(id, acao) {
+      const quem = (auth.currentUser && auth.currentUser.email) || 'desconhecido';
+      try {
+          await set(refU(`intercambio_entrada/${id}/tratadoEm`), Date.now());
+          await set(refU(`intercambio_entrada/${id}/acao`), acao);
+          await set(refU(`intercambio_entrada/${id}/tratadoPor`), quem);
+      } catch (e) { console.error('Intercâmbio: falha ao baixar o recebido', e); }
+  }
+
+  function bipIntercambio() {
+      try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          [0, 0.18].forEach(t => {
+              const o = ctx.createOscillator(), g = ctx.createGain();
+              o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+              g.gain.setValueAtTime(0.15, ctx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.15);
+              o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.16);
+          });
+      } catch (e) {}
+  }
+
+  function atualizarBotaoAvisos() {
+      const b = document.getElementById('ix-ativar-avisos');
+      b.style.display = ('Notification' in window && Notification.permission === 'default') ? '' : 'none';
+  }
+  window.ativarAvisosIntercambio = async function() {
+      if (!('Notification' in window)) return;
+      try { await Notification.requestPermission(); } catch (e) {}
+      atualizarBotaoAvisos();
+  };
+
+  function renderizarIntercambio() {
+      const pendentes = Object.entries(intercambioRecebidos)
+          .filter(([, r]) => r && !r.tratadoPor)
+          .sort(([, a], [, b]) => (a.enviadoEm || 0) - (b.enviadoEm || 0));
+      const painel = document.getElementById('painel-intercambio');
+      document.getElementById('ix-qtd').textContent = pendentes.length;
+      painel.style.display = pendentes.length ? 'block' : 'none';
+      const lista = document.getElementById('ix-lista'); lista.innerHTML = '';
+      pendentes.forEach(([id, r]) => {
+          const item = document.createElement('div'); item.className = 'ix-item';
+          const info = document.createElement('div'); info.className = 'ix-info';
+          const t = document.createElement('div'); t.style.fontWeight = 'bold'; t.textContent = r.titulo || 'Evento Geral';
+          const sub = document.createElement('div'); sub.className = 'ix-sub';
+          const quando = r.dataAlerta ? r.dataAlerta.split('-').reverse().join('/') + (r.horaAlerta ? ' ' + r.horaAlerta : '') : 'sem data';
+          sub.textContent = `📅 ${quando}${r.local ? ' · 📍 ' + r.local : ''} · enviado por ${r.enviadoPor || '?'} (${r.unidadeOrigem || 'outra unidade'})`;
+          info.appendChild(t); info.appendChild(sub);
+          const abrir = document.createElement('button'); abrir.textContent = 'Abrir'; abrir.onclick = () => window.abrirIntercambio(id);
+          item.appendChild(info); item.appendChild(abrir); lista.appendChild(item);
+      });
+
+      // Aviso sonoro e do navegador só para o que ainda não foi avisado neste aparelho
+      let avisados = [];
+      try { avisados = JSON.parse(localStorage.getItem(IX_AVISADOS()) || '[]'); } catch (e) {}
+      const novos = pendentes.filter(([id]) => !avisados.includes(id));
+      if (novos.length) {
+          bipIntercambio();
+          if ('Notification' in window && Notification.permission === 'granted') {
+              novos.slice(0, 3).forEach(([id, r]) => {
+                  try {
+                      const n = new Notification(`📨 Evento de ${r.unidadeOrigem || 'outra unidade'}`, {
+                          body: `${r.titulo || 'Evento'}${r.dataAlerta ? ' — ' + r.dataAlerta.split('-').reverse().join('/') : ''}`,
+                          tag: id
+                      });
+                      n.onclick = () => { window.focus(); window.abrirIntercambio(id); n.close(); };
+                  } catch (e) {}
+              });
+          }
+          const ativos = new Set(Object.keys(intercambioRecebidos));
+          avisados = [...avisados.filter(a => ativos.has(a)), ...novos.map(([id]) => id)];
+          try { localStorage.setItem(IX_AVISADOS(), JSON.stringify(avisados)); } catch (e) {}
+      }
+
+      // Se outro usuário resolveu o evento que está aberto aqui, fecha a janela
+      if (intercambioAberto && (!intercambioRecebidos[intercambioAberto] || intercambioRecebidos[intercambioAberto].tratadoPor)) {
+          const r = intercambioRecebidos[intercambioAberto];
+          window.fecharModalNota();
+          alert(`Este evento já foi ${r && r.acao === 'descartado' ? 'descartado' : 'cadastrado'} por ${(r && r.tratadoPor) || 'outro usuário'}.`);
+      }
+  }
+
+  function iniciarIntercambio() {
+      atualizarBotaoAvisos();
+      onValue(refU('intercambio_entrada'), (snap) => {
+          intercambioRecebidos = snap.val() || {};
+          renderizarIntercambio();
+      }, (e) => console.error('Intercâmbio: sem leitura da caixa de entrada', e));
+  }
+
+  window.abrirIntercambio = function(id) {
+      const r = intercambioRecebidos[id];
+      if (!r || r.tratadoPor) return;
+      contextoAtual = 'direto'; alvoAtualNota = "";
+      window.CURRENT_IA_TEXTO_BRUTO = "";
+      document.getElementById('nota-alvo-titulo').innerText = `📨 Evento recebido de ${r.unidadeOrigem || 'outra unidade'}`;
+      document.getElementById('nota-titulo').value = r.titulo || "";
+      document.getElementById('nota-textarea').value = (r.texto || "") +
+          (r.movimentos ? `\n\n[Movimento na ${r.unidadeOrigem || 'outra unidade'}: ${r.movimentos}]` : "");
+      document.getElementById('nota-local').value = r.local || "";
+      document.getElementById('nota-data').value = r.dataAlerta || "";
+      document.getElementById('nota-hora').value = r.horaAlerta || "";
+      document.getElementById('nota-link-pub').value = r.linkPublicacao || "";
+      window.inicializarCamposMovimento([]);
+      document.getElementById('container-local').style.display = 'block';
+      document.getElementById('container-tempo').style.display = 'flex';
+      document.getElementById('container-atrelar-movimento').style.display = 'block';
+      document.getElementById('container-link-pub').style.display = 'block';
+      prepararBotaoGravar("Gravar Alerta");
+      intercambioAberto = id;
+      document.getElementById('btn-modal-descartar-ix').style.display = 'block';
+      document.getElementById('modal-overlay').style.display = 'block';
+      document.getElementById('nota-modal').style.display = 'block';
+  };
+
+  window.descartarIntercambio = async function() {
+      const id = intercambioAberto;
+      if (!id) return;
+      if (!confirm('Descartar este evento? Ele some da lista para todos os usuários.')) return;
+      intercambioAberto = null;
+      await marcarIntercambioTratado(id, 'descartado');
+      window.fecharModalNota();
+  };
+
+  /* =====================================================================
+     ÁRVORE ENTRE UNIDADES
+     - Unidade nova começa com cópia da árvore da AESI (feita por um admin da AESI ao abrir a unidade).
+     - Pasta/link novo numa unidade vira sugestão em sugestoes_arvore; admins da AESI decidem se entra na árvore da AESI.
+     ===================================================================== */
+  async function copiarArvoreSeVazia() {
+      try {
+          if ((await get(refU('estrutura_arvore'))).exists()) return;
+          const snapAesi = await get(ref(db, 'estrutura_arvore'));
+          if (!snapAesi.exists()) return;
+          if (!confirm(`A árvore de movimentos da ${UN().nome} está vazia.\n\nCopiar a árvore da AESI para ela agora? (Depois cada uma segue separada.)`)) return;
+          await set(refU('estrutura_arvore'), snapAesi.val());
+      } catch (e) { console.error('Falha ao copiar a árvore', e); alert('Não foi possível copiar a árvore: ' + (e.code || e.message)); }
+  }
+
+  window.enviarSugestaoArvore = async function(tipo, caminho, item) {
+      try {
+          const id = `SG_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+          await set(ref(db, `sugestoes_arvore/${id}`), {
+              tipo, caminho: caminho.length ? caminho : ['(raiz)'], item,
+              unidade: UN().nome, unidadeId: unidadeAtual,
+              por: (auth.currentUser && auth.currentUser.email) || '', em: Date.now()
+          });
+      } catch (e) { console.error('Falha ao enviar sugestão de movimento', e); }
+  };
+
+  let sugestoesArvore = {};
+  function iniciarSugestoesArvore() {
+      if (unidadeAtual !== 'aesi' || !ehSuperAdmin()) return;
+      onValue(ref(db, 'sugestoes_arvore'), (snap) => {
+          sugestoesArvore = snap.val() || {};
+          const itens = Object.entries(sugestoesArvore).sort(([, a], [, b]) => (a.em || 0) - (b.em || 0));
+          const painel = document.getElementById('painel-sugestoes');
+          document.getElementById('qtd-sugestoes').textContent = itens.length;
+          painel.style.display = itens.length ? 'block' : 'none';
+          const lista = document.getElementById('lista-sugestoes'); lista.innerHTML = '';
+          itens.forEach(([id, sg]) => {
+              const linha = document.createElement('div');
+              linha.style.cssText = 'display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #2a3a16; border-radius: 6px; background: #0b1206; flex-wrap: wrap;';
+              const info = document.createElement('div'); info.style.cssText = 'flex: 1; font-size: 13px; line-height: 1.4; min-width: 200px;';
+              const caminho = (sg.caminho || []).filter(c => c !== '(raiz)');
+              const oque = sg.tipo === 'pasta' ? `📁 ${sg.item && sg.item.nome}` : `🔗 ${sg.item && (sg.item.textoUrl || sg.item.url)}`;
+              const t = document.createElement('div'); t.style.fontWeight = 'bold'; t.textContent = oque;
+              const sub = document.createElement('div'); sub.style.cssText = 'font-size: 11px; color: #8a9;';
+              sub.textContent = `em ${caminho.length ? caminho.join(' > ') : 'raiz'} · ${sg.unidade || ''} · ${sg.por || ''}`;
+              info.appendChild(t); info.appendChild(sub);
+              const add = document.createElement('button'); add.textContent = '＋ Adicionar';
+              add.style.cssText = 'background: #8bc34a; color: #000; border: none; border-radius: 5px; padding: 6px 12px; font-weight: bold; cursor: pointer;';
+              add.onclick = () => window.aceitarSugestaoArvore(id);
+              const ign = document.createElement('button'); ign.textContent = 'Ignorar';
+              ign.style.cssText = 'background: none; color: #aaa; border: 1px solid #555; border-radius: 5px; padding: 6px 12px; cursor: pointer;';
+              ign.onclick = async () => { await set(ref(db, `sugestoes_arvore/${id}`), null); };
+              linha.appendChild(info); linha.appendChild(add); linha.appendChild(ign);
+              lista.appendChild(linha);
+          });
+      }, (e) => console.error('Sem leitura de sugestoes_arvore', e));
+  }
+
+  window.aceitarSugestaoArvore = async function(id) {
+      const sg = sugestoesArvore[id];
+      if (!sg || !sg.item) return;
+      try {
+          const snap = await get(ref(db, 'estrutura_arvore'));
+          const arvore = listaArvore(snap.val());
+          let filhos = arvore;
+          let no = null;
+          for (const nome of (sg.caminho || []).filter(c => c !== '(raiz)')) {
+              let prox = filhos.find(n => n && n.nome === nome);
+              if (!prox) { prox = { nome, cor: '#888888', icone: '●', filhos: [], links: [] }; filhos.push(prox); }   // pasta que só existe na outra unidade
+              prox.filhos = listaArvore(prox.filhos); prox.links = listaArvore(prox.links);
+              no = prox; filhos = prox.filhos;
+          }
+          if (sg.tipo === 'pasta') {
+              if (filhos.some(n => n && n.nome === sg.item.nome)) { alert(`Já existe a pasta "${sg.item.nome}" nesse lugar.`); }
+              else filhos.push({ nome: sg.item.nome, cor: sg.item.cor || '#888888', icone: sg.item.icone || '●', filhos: [], links: [] });
+          } else {
+              if (!no) { alert('Link na raiz da árvore não é suportado. Use Ignorar.'); return; }
+              if (no.links.some(l => l && l.url === sg.item.url)) alert('Esse link já existe nessa pasta.');
+              else no.links.push({ tipo: sg.item.tipo || 'instagram', url: sg.item.url, textoUrl: sg.item.textoUrl || formatarTextoUrl(sg.item.url) });
+          }
+          await set(ref(db, 'estrutura_arvore'), arvore);
+          await set(ref(db, `sugestoes_arvore/${id}`), null);
+          window.DADOS_TOTAIS = arvore;
+          const raiz = document.getElementById('raiz-arvore');
+          raiz.innerHTML = "";
+          desenhavelArvore(window.DADOS_TOTAIS, raiz, []);
+      } catch (e) { console.error(e); alert('Não foi possível adicionar: ' + (e.code || e.message)); }
   };
 
   onAuthStateChanged(auth, async (user) => {
     if (user) {
         const msg = document.getElementById('msg-erro'); msg.innerText = "Verificando autorização...";
-        if (!(await emailAutorizado(user))) {
+        unidadeHome = null;
+        if (await emailAutorizado(user)) unidadeHome = 'aesi';
+        else if (user.email && user.emailVerified) {
+            try {
+                const u = (await get(ref(db, `membros_unidades/${chaveEmail(user.email)}`))).val();
+                if (u && UNIDADES[u] && u !== 'aesi') unidadeHome = u;
+            } catch (e) {}
+        }
+        if (!unidadeHome) {
             await signOut(auth);
             msg.innerText = `Acesso negado: ${user.email || 'conta sem e-mail'} não está autorizado. (procurado em usuarios_autorizados/${chaveEmail(user.email)} = true)`;
             return;
@@ -1194,7 +1526,21 @@
         msg.innerText = "";
         document.getElementById('connection-status').innerText = `Operador: ${user.email} | Sincronizado 🟢`;
         document.getElementById('choice-user').innerText = `Operador: ${user.email}`;
-        souAdminDinamico = await lerAdminDinamico(user);
+        souAdminDinamico = unidadeHome === 'aesi' ? await lerAdminDinamico(user) : false;
+        unidadeAtual = unidadeHome;
+        if (ehSuperAdmin()) {
+            let visao = null;
+            try { visao = sessionStorage.getItem('unidadeVisao'); } catch (e) {}
+            if (visao && UNIDADES[visao]) unidadeAtual = visao;
+        }
+        PREFIXO = UN().prefixo;
+        souAdminUnidade = false;
+        if (unidadeHome !== 'aesi') {
+            try { souAdminUnidade = (await get(refU(`administradores/${chaveEmail(user.email)}`))).val() === true; } catch (e) {}
+        }
+        document.getElementById('connection-status').innerText = `Operador: ${user.email} | ${UN().nome} | Sincronizado 🟢`;
+        if (unidadeAtual !== 'aesi' && ehSuperAdmin()) await copiarArvoreSeVazia();
+        if (unidadeHome !== 'aesi') { abrirMovSociais(); return; }   // ELO é só da AESI
         let modulo = null;
         try { modulo = sessionStorage.getItem('modulo'); } catch (e) {}
         if (modulo === 'mov') abrirMovSociais(); else mostrarTela('escolha');
@@ -1212,7 +1558,7 @@
   let corMovimentoEscolhida = 'verde';
 
   function iniciarMovimentosAndamento() {
-      onValue(ref(db, 'movimentos_andamento'), (snapshot) => {
+      onValue(refU('movimentos_andamento'), (snapshot) => {
           movimentosAndamento = snapshot.val() || {};
           renderizarMovimentosAndamento();
       });
@@ -1255,7 +1601,7 @@
           remover.title = 'Remover';
           remover.textContent = '×';
           remover.addEventListener('click', () => {
-              if (confirm(`Remover "${m.texto}" dos movimentos em andamento?`)) set(ref(db, `movimentos_andamento/${chave}`), null);
+              if (confirm(`Remover "${m.texto}" dos movimentos em andamento?`)) set(refU(`movimentos_andamento/${chave}`), null);
           });
           balao.append(texto, remover);
           lista.appendChild(balao);
@@ -1291,7 +1637,7 @@
       btn.disabled = true;
       try {
           const agora = Date.now();
-          await set(ref(db, `movimentos_andamento/MA_${agora}_${Math.random().toString(36).slice(2, 7)}`), {
+          await set(refU(`movimentos_andamento/MA_${agora}_${Math.random().toString(36).slice(2, 7)}`), {
               texto,
               cor: corMovimentoEscolhida,
               criadoEm: agora,
@@ -1308,7 +1654,7 @@
 
   function iniciarFilaAprovacao() {
       if (!ehAdministrador()) return;
-      onValue(ref(db, 'eventos_pendentes'), (snapshot) => {
+      onValue(refU('eventos_pendentes'), (snapshot) => {
           eventosPendentesGlobais = snapshot.val() || {};
           filaPendentesCarregada = true;
           window.renderizarPainelAprovacao();
@@ -1329,11 +1675,13 @@
 
   function iniciarSistemaC2() {
       iniciarModoPublicacao();
+      iniciarIntercambio();
+      iniciarSugestoesArvore();
       iniciarFilaAprovacao();
       iniciarMovimentosAndamento();
-      get(ref(db, 'estrutura_arvore')).then(snap => {
-          if(snap.exists()) {
-              window.DADOS_TOTAIS = snap.val();
+      get(refU('estrutura_arvore')).then(snap => {
+          if(snap.exists() || unidadeAtual !== 'aesi') {
+              window.DADOS_TOTAIS = snap.val() || [];
               listaTodosAlvos = [];
               window.LISTA_MOVIMENTOS = [];
               extrairTodosOsAlvos(window.DADOS_TOTAIS);
@@ -1400,7 +1748,7 @@
   function iniciarMonitoramentoDiario() {
       document.getElementById('data-display').innerText = `Data de Referência (Brasília): ${obterDataBrasiliaBr()}`;
 
-      onValue(ref(db, `monitoramentoDiario/${dataHojeISO}`), (snapshot) => {
+      onValue(refU(`monitoramentoDiario/${dataHojeISO}`), (snapshot) => {
         const data = snapshot.val() || {};
         vistosGlobais = data.vistos ? Object.values(data.vistos) : [];
         anotacoesGlobais = data.anotacoes || {}; 
@@ -1410,7 +1758,7 @@
         if (window.CURRENT_SELECTED_DAY) window.selecionarDiaCalendario(window.CURRENT_SELECTED_DAY);
       });
 
-      onValue(ref(db, 'alertas_calendario'), (snapshot) => {
+      onValue(refU('alertas_calendario'), (snapshot) => {
           alertasCalendarioGlobais = snapshot.val() || {};
           alertasCalendarioCarregados = true;
           window.renderizarPainelRevisao();
@@ -1420,11 +1768,11 @@
           if (window.CURRENT_SELECTED_DAY) window.selecionarDiaCalendario(window.CURRENT_SELECTED_DAY);
       });
 
-      onValue(ref(db, `estatisticas_semanal/${semanaAtualISO}`), (snapshot) => {
+      onValue(refU(`estatisticas_semanal/${semanaAtualISO}`), (snapshot) => {
         estatisticasSemana = snapshot.val() || {};
         renderizarEstatisticas();
       });
-      onValue(ref(db, 'marcacoesTaticas/estrelas'), (snapshot) => {
+      onValue(refU('marcacoesTaticas/estrelas'), (snapshot) => {
           const data = snapshot.val();
           estrelasOrigem = data ? Object.values(data) : [];
           atualizarEstrelasUI();
@@ -1450,7 +1798,7 @@ const bottom15 = estatisticasCompletas.filter(s => s.caminho && s.caminho[0] !==
 
 function verificarAlertasExpirados() {
       // Bloqueio: Apenas este usuário específico recebe o questionamento de público
-      if (!auth.currentUser || auth.currentUser.email !== 'luiz.silva07@pm.pr.gov.br') {
+      if (!auth.currentUser || (auth.currentUser.email || '').toLowerCase() !== UN().adminPrincipal) {
           return;
       }
 
@@ -1468,7 +1816,7 @@ function verificarAlertasExpirados() {
                   setTimeout(() => {
                       const quantidade = prompt(`[CONSOLIDAÇÃO DE INTELIGÊNCIA]\nO evento de "${nota.tituloOrigem}" já ocorreu.\n\nInsira o número estimado de MANIFESTANTES participantes:`);
                       if (quantidade !== null && quantidade.trim() !== "") {
-                          set(ref(db, `monitoramentoDiario/${dataHojeISO}/agenda_menus/${safeKey}`), {
+                          set(refU(`monitoramentoDiario/${dataHojeISO}/agenda_menus/${safeKey}`), {
                               ...nota,
                               numeroManifestantes: quantidade.trim()
                           });
@@ -1490,7 +1838,7 @@ function verificarAlertasExpirados() {
                   setTimeout(() => {
                       const quantidade = prompt(`[CONSOLIDAÇÃO DE INTELIGÊNCIA]\nO agendamento direto "${nota.tituloOrigem}" já ocorreu.\n\nInsira o número estimado de MANIFESTANTES participantes:`);
                       if (quantidade !== null && quantidade.trim() !== "") {
-                          set(ref(db, `alertas_calendario/${keyId}`), {
+                          set(refU(`alertas_calendario/${keyId}`), {
                               ...nota,
                               numeroManifestantes: quantidade.trim()
                           });
@@ -1512,7 +1860,7 @@ function verificarAlertasExpirados() {
                   setTimeout(() => {
                       const quantidade = prompt(`[CONSOLIDAÇÃO DE INTELIGÊNCIA]\nO agendamento direto "${nota.tituloOrigem}" já ocorreu.\n\nInsira o número estimado de MANIFESTANTES participantes:`);
                       if (quantidade !== null && quantidade.trim() !== "") {
-                          set(ref(db, `alertas_calendario/${keyId}`), {
+                          set(refU(`alertas_calendario/${keyId}`), {
                               ...nota,
                               numeroManifestantes: quantidade.trim()
                           });
@@ -1679,7 +2027,9 @@ function prepararBotaoGravar(texto) {
     btn.disabled = false;
     btn.innerText = texto;
     document.getElementById('btn-modal-rejeitar').style.display = 'none';
+    document.getElementById('btn-modal-descartar-ix').style.display = 'none';
     revisandoPublicado = false;
+    intercambioAberto = null;
 }
 
 // Eventos já publicados (modo "Revisar depois") que nenhum administrador revisou ainda
@@ -1776,13 +2126,13 @@ window.abrirRevisaoPendente = function(chave) {
 window.rejeitarEventoPendente = async function() {
     if (revisandoPublicado && contextoAtual === 'direto' && alvoAtualNota) {
         if (!confirm('Remover este evento do calendário? Ele será apagado para todos.')) return;
-        await set(ref(db, `alertas_calendario/${alvoAtualNota}`), null);
+        await set(refU(`alertas_calendario/${alvoAtualNota}`), null);
         window.fecharModalNota();
         return;
     }
     if (contextoAtual !== 'revisao' || !alvoAtualNota) return;
     if (!confirm('Rejeitar este evento? Ele será apagado e não aparecerá no calendário.')) return;
-    await set(ref(db, `eventos_pendentes/${alvoAtualNota}`), null);
+    await set(refU(`eventos_pendentes/${alvoAtualNota}`), null);
     window.fecharModalNota();
 };
 
@@ -1935,9 +2285,9 @@ if (nota.metricasInsta) {
           const confirmar = confirm(`[EXCLUIR COMPROMISSO]\nDeseja apagar permanentemente este agendamento da nuvem?`);
           if (!confirmar) return;
           if (tipoEntrada === 'direto') {
-              set(ref(db, `alertas_calendario/${keyId}`), null);
+              set(refU(`alertas_calendario/${keyId}`), null);
           } else {
-              set(ref(db, `monitoramentoDiario/${dataHojeISO}/agenda_menus/${keyId}`), null);
+              set(refU(`monitoramentoDiario/${dataHojeISO}/agenda_menus/${keyId}`), null);
           }
       });
 
@@ -2051,7 +2401,7 @@ if (nota.metricasInsta) {
     btn.innerText = "🤖 Estruturando Dados..."; btn.disabled = true;
 
     try {
-        const snapChave = await get(ref(db, 'config/gemini_key'));
+        const snapChave = await get(refU('config/gemini_key'));
         if (!snapChave.exists() || snapChave.val().trim() === "") {
             alert("A IA não está configurada no Firebase.");
             btn.innerText = "Avançar ➔"; btn.disabled = false; return;
@@ -2136,10 +2486,10 @@ document.getElementById('nota-link-pub').value = dataObjeto.link_publicacao || "
       e.preventDefault(); e.stopPropagation();
       if (!Array.isArray(estrelasOrigem)) estrelasOrigem = estrelasOrigem ? Object.values(estrelasOrigem) : [];
       if (estrelasOrigem.includes(idElemento)) {
-          estrelasOrigem = estrelasOrigem.filter(orig => orig !== idElemento); set(ref(db, 'marcacoesTaticas/estrelas'), estrelasOrigem);
+          estrelasOrigem = estrelasOrigem.filter(orig => orig !== idElemento); set(refU('marcacoesTaticas/estrelas'), estrelasOrigem);
       } else {
           if (!estrelasOrigem.some(orig => idElemento.startsWith(orig + " > ") || orig.startsWith(idElemento + " > "))) {
-              estrelasOrigem.push(idElemento); set(ref(db, 'marcacoesTaticas/estrelas'), estrelasOrigem);
+              estrelasOrigem.push(idElemento); set(refU('marcacoesTaticas/estrelas'), estrelasOrigem);
           }
       }
   };
@@ -2232,6 +2582,8 @@ window.abrirModalTatico = function(e, idUnico, titulo, tipo) {
 
 window.fecharModalNota = function() {
       document.getElementById('btn-modal-rejeitar').style.display = 'none';
+      document.getElementById('btn-modal-descartar-ix').style.display = 'none';
+      intercambioAberto = null;
       document.getElementById('modal-overlay').style.display = 'none';
       document.getElementById('nota-modal').style.display = 'none';
       document.getElementById('ia-input-modal').style.display = 'none';
@@ -2263,11 +2615,11 @@ window.obterClimaOpenMeteo = async function(localTexto, dataIso) {
 
     try {
         // Coordenadas fixas de Curitiba - PR
-        const latitude = -25.4278;
-        const longitude = -49.2731;
+        const latitude = UN().clima.lat;
+        const longitude = UN().clima.lon;
 
         // 1. Busca a chave do Visual Crossing no Firebase
-        const snapChave = await get(ref(db, 'config/visualcrossing_key'));
+        const snapChave = await get(refU('config/visualcrossing_key'));
         if (!snapChave.exists() || snapChave.val().trim() === "") {
             return "Chave Visual Crossing não configurada.";
         }
@@ -2324,7 +2676,7 @@ window.obterMetricasInstagram = async function(urlPost) {
     if (!urlPost || !urlPost.includes('instagram.com')) return null;
 
     try {
-        const snapChave = await get(ref(db, 'config/instagram_api_key'));
+        const snapChave = await get(refU('config/instagram_api_key'));
         if (!snapChave.exists() || !snapChave.val().trim()) return null;
         
         const apiKey = snapChave.val().trim();
@@ -2380,6 +2732,19 @@ window.obterMetricasInstagram = async function(urlPost) {
   
 
 window.salvarNotaFirebase = async function() {
+    const ixRecebido = intercambioAberto ? { id: intercambioAberto, ...(intercambioRecebidos[intercambioAberto] || {}) } : null;
+    if (ixRecebido) {
+        // Outro usuário pode ter resolvido este evento enquanto a janela estava aberta
+        try {
+            const snapIx = await get(refU(`intercambio_entrada/${ixRecebido.id}`));
+            const atual = snapIx.val();
+            if (atual && atual.tratadoPor) {
+                alert(`Este evento já foi ${atual.acao === 'descartado' ? 'descartado' : 'cadastrado'} por ${atual.tratadoPor}.`);
+                window.fecharModalNota();
+                return;
+            }
+        } catch (e) {}
+    }
     // Captura os valores do formulário
     const tituloDigitado = document.getElementById('nota-titulo').value.trim();
     const texto = document.getElementById('nota-textarea').value.trim();
@@ -2419,8 +2784,8 @@ window.salvarNotaFirebase = async function() {
         const admin = ehAdministrador();
         // Evento novo de quem não é administrador, no modo "Aprovar antes", vai para a fila de aprovação (não aparece no calendário)
         const aguardaAprovacao = !revisao && !alvoAtualNota && !admin && modoPublicacao === 'aprovacao';
-        const notaRef = ref(db, `${aguardaAprovacao ? 'eventos_pendentes' : 'alertas_calendario'}/${uniqueKey}`);
-        const origemRef = revisao ? ref(db, `eventos_pendentes/${uniqueKey}`) : notaRef;
+        const notaRef = refU(`${aguardaAprovacao ? 'eventos_pendentes' : 'alertas_calendario'}/${uniqueKey}`);
+        const origemRef = revisao ? refU(`eventos_pendentes/${uniqueKey}`) : notaRef;
         
         if (texto === "" && local === "" && dataAlerta === "" && horaAlerta === "") {
             set(notaRef, null);
@@ -2458,6 +2823,8 @@ window.salvarNotaFirebase = async function() {
                 keyId: uniqueKey,
                 numeroManifestantes: dadosExistentes.numeroManifestantes || null,
                 textoBruto: window.CURRENT_IA_TEXTO_BRUTO || dadosExistentes.textoBruto || "",
+                ...(ixRecebido ? { origemIntercambio: ixRecebido.unidadeOrigem || 'outra unidade', enviadoPorIntercambio: ixRecebido.enviadoPor || '' }
+                               : (dadosExistentes.origemIntercambio ? { origemIntercambio: dadosExistentes.origemIntercambio, enviadoPorIntercambio: dadosExistentes.enviadoPorIntercambio || '' } : {})),
                 ...(aguardaAprovacao ? { dataEnvio: dataHojeISO } : {}),
                 ...(revisao ? { aprovadoPor: user, aprovadoEm: `${dataHojeISO} ${obterHoraBrasilia()}` }
                            : (dadosExistentes.aprovadoPor ? { aprovadoPor: dadosExistentes.aprovadoPor, aprovadoEm: dadosExistentes.aprovadoEm || "" } : {})),
@@ -2466,14 +2833,19 @@ window.salvarNotaFirebase = async function() {
                                  : (!marcarRevisao && dadosExistentes.revisadoPor ? { revisadoPor: dadosExistentes.revisadoPor, revisadoEm: dadosExistentes.revisadoEm || "" } : {}))
             });
             if (revisao) await set(origemRef, null);   // saiu da fila: agora está no calendário
+            // Entrou agora no calendário (evento novo ou aprovado da fila) e não veio da outra unidade: entrega na caixa dela
+            if (!aguardaAprovacao && (revisao || !alvoAtualNota) && !ixRecebido && !dadosExistentes.origemIntercambio) {
+                enviarIntercambio({ titulo: tituloFinal, texto, local, dataAlerta, horaAlerta, linkPublicacao, movimentos: movimentosAtrelados.join(' | ') });
+            }
+            if (ixRecebido) marcarIntercambioTratado(ixRecebido.id, 'salvo');
             if (aguardaAprovacao) alert("✅ Evento enviado para aprovação.\n\nEle aparecerá no calendário depois de aprovado.");
         }
     } else if (contextoAtual === 'postit') {
-        const notaRef = ref(db, `monitoramentoDiario/${dataHojeISO}/anotacoes/${safeKey}`);
+        const notaRef = refU(`monitoramentoDiario/${dataHojeISO}/anotacoes/${safeKey}`);
         if (texto === "") set(notaRef, null);
         else set(notaRef, { texto, operador: user, time: obterHoraBrasilia(), tituloOrigem: tituloAtualNota });
     } else if (contextoAtual === 'agenda') {
-        const notaRef = ref(db, `monitoramentoDiario/${dataHojeISO}/agenda_menus/${safeKey}`);
+        const notaRef = refU(`monitoramentoDiario/${dataHojeISO}/agenda_menus/${safeKey}`);
         if (texto === "" && local === "" && dataAlerta === "" && horaAlerta === "") {
             set(notaRef, null);
         } else {
@@ -2545,18 +2917,18 @@ window.salvarNotaFirebase = async function() {
 
   window.registrarVisualizacao = function(idUnico, tituloLink) {
     if (!vistosGlobais.some(v => v.id === idUnico)) {
-      set(ref(db, `monitoramentoDiario/${dataHojeISO}/vistos`), [...vistosGlobais, { id: idUnico, time: obterHoraBrasilia(), operador: auth.currentUser ? auth.currentUser.email : 'Desconhecido' }]);
+      set(refU(`monitoramentoDiario/${dataHojeISO}/vistos`), [...vistosGlobais, { id: idUnico, time: obterHoraBrasilia(), operador: auth.currentUser ? auth.currentUser.email : 'Desconhecido' }]);
     }
     if (idUnico.startsWith("MOVIMENTOS")) {
-        const safeKey = sanitizarId(idUnico); const statRef = ref(db, `estatisticas_semanal/${semanaAtualISO}/${safeKey}`);
+        const safeKey = sanitizarId(idUnico); const statRef = refU(`estatisticas_semanal/${semanaAtualISO}/${safeKey}`);
         get(statRef).then(snap => { set(statRef, { titulo: tituloLink, count: (snap.exists() ? snap.val().count : 0) + 1 }); });
     }
   };
 
   window.baixarRelatorio = function() {
-    get(ref(db, 'monitoramentoDiario')).then(snap => {
+    get(refU('monitoramentoDiario')).then(snap => {
         if(!snap.exists()) return;
-        const dados = snap.val(); let relatorio = "RELATÓRIO DE MONITORAMENTO E INTELIGÊNCIA - AESI BPCHOQUE\n\n";
+        const dados = snap.val(); let relatorio = `RELATÓRIO DE MONITORAMENTO E INTELIGÊNCIA - ${UN().nome}\n\n`;
         Object.keys(dados).sort().slice(-7).forEach(d => {
             relatorio += `[ DATA: ${d.split('-').reverse().join('/')} ]\n`;
             const vistos = (dados[d] && dados[d].vistos) ? Object.values(dados[d].vistos) : [];
@@ -2577,7 +2949,7 @@ Object.values(dados[d].agenda_menus).forEach(n => {
             relatorio += "\n------------------------------------------------\n\n";
         });
         const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([relatorio], {type: "text/plain;charset=utf-8"}));
-        a.download = `Relatorio_Inteligencia_AESI_7_Dias.txt`; a.click();
+        a.download = `Relatorio_Inteligencia_${ultimaSigla()}_7_Dias.txt`; a.click();
     });
   }
 
@@ -2639,7 +3011,7 @@ function desenhavelArvore(listaDeDados, elementoPai, caminhoAtual = []) {
     if (!Array.isArray(listaDeDados)) listaDeDados = listaDeDados ? Object.values(listaDeDados) : [];
     
     // VERIFICA SE O USUARIO TEM PODERES DE ADICIONAR
-    const isLuiz = (auth.currentUser && auth.currentUser.email === 'luiz.silva07@pm.pr.gov.br');
+    const isLuiz = unidadeAtual === 'aesi' ? !!(auth.currentUser && auth.currentUser.email === 'luiz.silva07@pm.pr.gov.br') : ehAdministrador();
     const podeApagar = ehAdministrador();
 
     listaDeDados.forEach(item => {
@@ -2735,7 +3107,7 @@ function desenhavelArvore(listaDeDados, elementoPai, caminhoAtual = []) {
       btn.disabled = true;
 
       try {
-          const snapChave = await get(ref(db, 'config/gemini_daily_key'));
+          const snapChave = await get(refU('config/gemini_daily_key'));
           if (!snapChave.exists() || snapChave.val().trim() === "") {
               alert("A chave 'config/gemini_daily_key' não foi configurada no Firebase.");
               btn.innerText = backupText; btn.disabled = false;
@@ -2765,8 +3137,8 @@ function desenhavelArvore(listaDeDados, elementoPai, caminhoAtual = []) {
          const promptFinal = `Você é um robô analista de inteligência. Pegue a lista de eventos fornecida e monte um relatório operacional diário seguindo RIGOROSAMENTE a estrutura e os recuos do modelo abaixo.
           
 Regras Absolutas:
-- O cabeçalho institucional (PMPR, CME, BPCHOQUE, AESI) deve vir limpo no topo, ou formatações markdown, somente com os asteriscos.
-- Deixe obrigatoriamente uma linha em branco após AESI.
+- O cabeçalho institucional (${UN().siglas.join(', ')}) deve vir limpo no topo, ou formatações markdown, somente com os asteriscos.
+- Deixe obrigatoriamente uma linha em branco após ${ultimaSigla()}.
 - Siga a linha de Data no formato "Data: [dia_da_semana], DD/MM/YYYY".
 - Para cada evento, use o recuo exato de espaços, o caractere "•", o emoji "🕒", horário, título, emoji "📍" para endereço e emoji "📝" para detalhes.
 - Ordene todos os eventos cronologicamente pelo horário.
@@ -2775,10 +3147,7 @@ Regras Absolutas:
 - Não erre o horário.
 
 Modelo Exato de Saída esperado:
-*PMPR*
-*CME*
-*BPCHOQUE*
-*AESI*
+${cabecalhoWhats()}
 
 Data: ${diaSemanaStr}, ${dataFormatadaBr}
                    • 🕒 [Horário HH:MM] - [Extraia o valor de tituloOrigem aqui]
@@ -2824,7 +3193,7 @@ window.gerarRelatorioIA = async function() {
       btn.disabled = true;
 
       try {
-          const snapChave = await get(ref(db, 'config/gemini_key'));
+          const snapChave = await get(refU('config/gemini_key'));
           if (!snapChave.exists() || snapChave.val().trim() === "") {
               alert("A IA ainda não foi ativada.\n\nSalve sua chave no nó 'config/gemini_key'.");
               btn.innerText = backupText; btn.disabled = false;
@@ -2833,7 +3202,7 @@ window.gerarRelatorioIA = async function() {
           const apiKey = snapChave.val().trim();
 
           let promptBase = "Você é uma Inteligência Artificial analista de dados. Analise a seguinte lista de eventos e manifestações agendadas para os próximos 7 dias e crie um Relatório Sintético de Cenários Ocultando jargões desnecessários. Organize estritamente por Ordem Chronológica de Dias, resumindo os principais alvos (movimentos envolvidos), horários e os locais citados. Seja muito direto, formal e objective. Use tópicos claros.";
-          const snapPrompt = await get(ref(db, 'config/prompt_ia'));
+          const snapPrompt = await get(refU('config/prompt_ia'));
           if (snapPrompt.exists() && snapPrompt.val().trim() !== "") {
               promptBase = snapPrompt.val().trim();
           }
@@ -2857,12 +3226,9 @@ window.gerarRelatorioIA = async function() {
 
 const promptFinal = `Você é uma Inteligência Artificial analista de dados de inteligência de segurança. Analise a seguinte lista de eventos e manifestações agendadas para os próximos 7 dias e crie um Relatório Sintético de Cenários formatado RIGOROSAMENTE para envio direto no WhatsApp.
 
-A estrutura da mensagem DEVE seguir estritamente o modelo abaixo. Não coloque linhas em branco entre as siglas institucionais, mas deixe OBRIGATORIAMENTE uma linha em branco logo após *AESI* e antes da linha de *Data*. Agrupe todos os eventos de um mesmo dia cronologicamente pelo horário e use asteriscos de forma explícita para deixar os títulos em negrito no WhatsApp.
+A estrutura da mensagem DEVE seguir estritamente o modelo abaixo. Não coloque linhas em branco entre as siglas institucionais, mas deixe OBRIGATORIAMENTE uma linha em branco logo após *${ultimaSigla()}* e antes da linha de *Data*. Agrupe todos os eventos de um mesmo dia cronologicamente pelo horário e use asteriscos de forma explícita para deixar os títulos em negrito no WhatsApp.
 
-*PMPR*
-*CME*
-*BPCHOQUE*
-*AESI*
+${cabecalhoWhats()}
 
 *Data*: [Dia da semana abreviado com 3 letras minúsculas, ex: seg, ter, qua, qui, sex, sab, dom], [Data formatada DD/MM/YYYY]
 
@@ -3008,7 +3374,7 @@ window.preverPublicoIndividualIA = async function(keyId, tipoEntrada, botao) {
         const metricas = await window.obterMetricasInstagram(nota.linkPublicacao);
         if (metricas) {
             nota = { ...nota, metricasInsta: metricas };
-            try { await set(ref(db, `${dbPath}/metricasInsta`), metricas); }
+            try { await set(refU(`${dbPath}/metricasInsta`), metricas); }
             catch (err) { console.error("Falha ao salvar as métricas do Instagram:", err); }
         } else {
             avisoMetricas = nota.metricasInsta
@@ -3032,7 +3398,7 @@ window.preverPublicoIndividualIA = async function(keyId, tipoEntrada, botao) {
     document.getElementById('nota-modal').style.display = 'block';
 
     try {
-        const snapChave = await get(ref(db, 'config/gemini_public_key'));
+        const snapChave = await get(refU('config/gemini_public_key'));
         if (!snapChave.exists() || snapChave.val().trim() === "") {
             throw new Error("Chave 'config/gemini_public_key' ausente no Firebase.");
         }
@@ -3118,7 +3484,7 @@ window.preverPublicoIndividualIA = async function(keyId, tipoEntrada, botao) {
         };
 
         // 🔒 SALVAMENTO ABSOLUTO E IMEDIATO AQUI
-        await set(ref(db, dbPath), novosDados);
+        await set(refU(dbPath), novosDados);
 
         // Atualiza a interface informando o sucesso independente da próxima ação do operador
         modalTitulo.innerText = `✔️ Previsão Salva nos Detalhes`;
@@ -3175,6 +3541,8 @@ function formatarTextoUrl(url) {
 
 window.salvarNovoNoFirebase = function() {
     const tipo = document.getElementById('tipo-novo-no').value;
+    const caminhoSugestao = [...window.caminhoAtualAdicao];
+    let itemNovo = null;
     
     // Clonar árvore atual para manipular a memória e re-injetar
     let arvoreModificada = JSON.parse(JSON.stringify(window.DADOS_TOTAIS));
@@ -3194,24 +3562,27 @@ window.salvarNovoNoFirebase = function() {
         if(!nome) return alert("Preencha o nome do perfil/pasta.");
         
         if (!ptr.filhos) ptr.filhos = [];
-        ptr.filhos.push({ nome: nome, cor: cor, icone: icone, filhos: [], links: [] });
+        itemNovo = { nome: nome, cor: cor, icone: icone, filhos: [], links: [] };
+        ptr.filhos.push(itemNovo);
     } else {
         const url = document.getElementById('nn-url').value.trim();
         const tipoLink = document.getElementById('nn-tipo-link').value;
         if(!url) return alert("Preencha a URL oficial.");
         
         if (!ptr.links) ptr.links = [];
-        ptr.links.push({ tipo: tipoLink, url: url, textoUrl: formatarTextoUrl(url) });
+        itemNovo = { tipo: tipoLink, url: url, textoUrl: formatarTextoUrl(url) };
+        ptr.links.push(itemNovo);
     }
 
     const btn = document.getElementById('btn-salvar-novo-no');
     btn.innerText = "Salvando na Nuvem..."; btn.disabled = true;
 
-    set(ref(db, 'estrutura_arvore'), arvoreModificada).then(() => {
+    set(refU('estrutura_arvore'), arvoreModificada).then(() => {
+        if (unidadeAtual !== 'aesi' && itemNovo) window.enviarSugestaoArvore(tipo, caminhoSugestao, itemNovo);
         window.fecharModalNota();
         btn.innerText = "Adicionar na Nuvem"; btn.disabled = false;
         
-        get(ref(db, 'estrutura_arvore')).then(snap => {
+        get(refU('estrutura_arvore')).then(snap => {
             if(snap.exists()) {
                 window.DADOS_TOTAIS = snap.val();
                 document.getElementById('raiz-arvore').innerHTML = "";
@@ -3284,7 +3655,7 @@ window.confirmarExclusaoArvore = async function() {
     btn.textContent = 'Excluindo...'; btn.disabled = true;
     try {
         // Lê a árvore mais recente do Firebase, para não desfazer alterações feitas por outra pessoa
-        const snap = await get(ref(db, 'estrutura_arvore'));
+        const snap = await get(refU('estrutura_arvore'));
         const arvore = listaArvore(snap.val()).map(normalizarNoArvore);
 
         // Caminho até a lista que contém o item
@@ -3308,19 +3679,19 @@ window.confirmarExclusaoArvore = async function() {
         }
 
         const caminhoTexto = alvo.caminho.join(' > ') + (alvo.tipo === 'link' ? ' > ' + alvo.url : '');
-        await set(ref(db, `lixeira_arvore/${Date.now()}`), {
+        await set(refU(`lixeira_arvore/${Date.now()}`), {
             tipo: alvo.tipo, caminho: caminhoTexto, item: removido,
             apagadoPor: auth.currentUser ? auth.currentUser.email : 'Desconhecido',
             apagadoEm: `${dataHojeISO} ${obterHoraBrasilia()}`
         });
-        await set(ref(db, 'estrutura_arvore'), arvore);
+        await set(refU('estrutura_arvore'), arvore);
 
         // Estrelas do item apagado (e do que estava dentro dele) também saem
         const estrelas = listaArvore(estrelasOrigem);
         const restantes = estrelas.filter(id => id !== caminhoTexto && !id.startsWith(caminhoTexto + ' > '));
         if (restantes.length !== estrelas.length) {
             estrelasOrigem = restantes;
-            await set(ref(db, 'marcacoesTaticas/estrelas'), restantes);
+            await set(refU('marcacoesTaticas/estrelas'), restantes);
         }
 
         window.DADOS_TOTAIS = arvore;
@@ -3429,21 +3800,21 @@ async function migrarReferenciasArvore(antigo, novo) {
     const novasEstrelas = estrelas.map(id => trocarPrefixoCaminho(id, antigo, novo));
     if (novasEstrelas.some((id, i) => id !== estrelas[i])) {
         estrelasOrigem = novasEstrelas;
-        await set(ref(db, 'marcacoesTaticas/estrelas'), novasEstrelas);
+        await set(refU('marcacoesTaticas/estrelas'), novasEstrelas);
     }
     // Links vistos hoje (barra de progresso)
     const vistos = listaArvore(vistosGlobais);
     const novosVistos = vistos.map(v => ({ ...v, id: trocarPrefixoCaminho(v.id || '', antigo, novo) }));
     if (novosVistos.some((v, i) => v.id !== vistos[i].id)) {
-        await set(ref(db, `monitoramentoDiario/${dataHojeISO}/vistos`), novosVistos);
+        await set(refU(`monitoramentoDiario/${dataHojeISO}/vistos`), novosVistos);
     }
     // Post-its e agenda de hoje, guardados pela chave do caminho
     const moverChaves = async (objeto, base, ajustar = (v) => v) => {
         for (const chave of Object.keys(objeto || {})) {
             const nova = trocarPrefixoChave(chave, antigo, novo);
             if (nova === chave) continue;
-            await set(ref(db, `${base}/${nova}`), ajustar(objeto[chave]));
-            await set(ref(db, `${base}/${chave}`), null);
+            await set(refU(`${base}/${nova}`), ajustar(objeto[chave]));
+            await set(refU(`${base}/${chave}`), null);
         }
     };
     await moverChaves(anotacoesGlobais, `monitoramentoDiario/${dataHojeISO}/anotacoes`);
@@ -3460,7 +3831,7 @@ window.salvarEdicaoArvore = async function() {
     btn.textContent = 'Salvando...'; btn.disabled = true;
     try {
         // Lê a árvore mais recente do Firebase, para não desfazer alterações feitas por outra pessoa
-        const snap = await get(ref(db, 'estrutura_arvore'));
+        const snap = await get(refU('estrutura_arvore'));
         const arvore = listaArvore(snap.val()).map(normalizarNoArvore);
         const caminhoPai = alvo.tipo === 'pasta' ? alvo.caminho.slice(0, -1) : alvo.caminho;
         let pai = null, irmaos = arvore;
@@ -3502,7 +3873,7 @@ window.salvarEdicaoArvore = async function() {
             novo = alvo.caminho.join(' > ') + ' > ' + novaUrl;
         }
 
-        await set(ref(db, 'estrutura_arvore'), arvore);
+        await set(refU('estrutura_arvore'), arvore);
         if (antigo !== novo) {
             try { await migrarReferenciasArvore(antigo, novo); }
             catch (err) { console.error('Erro ao atualizar estrelas/vistos/estatísticas do item editado:', err); }

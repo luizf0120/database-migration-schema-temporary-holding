@@ -12,8 +12,152 @@
       ".read": "auth != null && ((auth.token.email.toLowerCase() === 'luiz.silva07@pm.pr.gov.br' && auth.token.email_verified == true) || (auth.token.email.toLowerCase() === 'luizf.0120@gmail.com' && auth.token.firebase.sign_in_provider == 'password') || (auth.token.email_verified == true && root.child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))",
       ".write": "auth != null && ((auth.token.email.toLowerCase() === 'luiz.silva07@pm.pr.gov.br' && auth.token.email_verified == true) || (auth.token.email.toLowerCase() === 'luizf.0120@gmail.com' && auth.token.firebase.sign_in_provider == 'password') || (auth.token.email_verified == true && root.child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))",
       "$emailKey": {
-        ".read": "auth != null && auth.token.email.toLowerCase().replace('.', ',') === $emailKey && (auth.token.email_verified == true)",
+        ".read": "auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().replace('.', ',') === $emailKey",
         ".validate": "newData.isBoolean() && newData.val() === true"
+      }
+    },
+    "membros_unidades": {
+      ".read": "auth != null && ((auth.token.email.toLowerCase() === 'luiz.silva07@pm.pr.gov.br' && auth.token.email_verified == true) || (auth.token.email.toLowerCase() === 'luizf.0120@gmail.com' && auth.token.firebase.sign_in_provider == 'password') || (auth.token.email_verified == true && root.child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))",
+      "$emailKey": {
+        ".read": "auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().replace('.', ',') === $emailKey",
+        ".write": "(auth != null && ((auth.token.email.toLowerCase() === 'luiz.silva07@pm.pr.gov.br' && auth.token.email_verified == true) || (auth.token.email.toLowerCase() === 'luizf.0120@gmail.com' && auth.token.firebase.sign_in_provider == 'password') || (auth.token.email_verified == true && root.child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))) || (newData.exists() && newData.isString() && auth != null && auth.token.email_verified == true && root.child('membros_unidades').child(auth.token.email.toLowerCase().replace('.', ',')).val() === newData.val() && root.child('unidades').child(newData.val()).child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true && (!data.exists() || data.val() === newData.val())) || (!newData.exists() && data.exists() && auth != null && auth.token.email_verified == true && root.child('membros_unidades').child(auth.token.email.toLowerCase().replace('.', ',')).val() === data.val() && root.child('unidades').child(data.val()).child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true)",
+        ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{2,30}$/) && newData.val() !== 'aesi'"
+      }
+    },
+    "unidades": {
+      "$u": {
+        ".read": "(auth != null && ((auth.token.email.toLowerCase() === 'luiz.silva07@pm.pr.gov.br' && auth.token.email_verified == true) || (auth.token.email.toLowerCase() === 'luizf.0120@gmail.com' && auth.token.firebase.sign_in_provider == 'password') || (auth.token.email_verified == true && root.child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))) || (auth != null && auth.token.email_verified == true && root.child('membros_unidades').child(auth.token.email.toLowerCase().replace('.', ',')).val() === $u)",
+        "$no": {
+          ".write": "(auth != null && ((auth.token.email.toLowerCase() === 'luiz.silva07@pm.pr.gov.br' && auth.token.email_verified == true) || (auth.token.email.toLowerCase() === 'luizf.0120@gmail.com' && auth.token.firebase.sign_in_provider == 'password') || (auth.token.email_verified == true && root.child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))) || (auth != null && auth.token.email_verified == true && root.child('membros_unidades').child(auth.token.email.toLowerCase().replace('.', ',')).val() === $u)"
+        },
+        "administradores": {
+          ".write": "(auth != null && ((auth.token.email.toLowerCase() === 'luiz.silva07@pm.pr.gov.br' && auth.token.email_verified == true) || (auth.token.email.toLowerCase() === 'luizf.0120@gmail.com' && auth.token.firebase.sign_in_provider == 'password') || (auth.token.email_verified == true && root.child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))) || (auth != null && auth.token.email_verified == true && root.child('membros_unidades').child(auth.token.email.toLowerCase().replace('.', ',')).val() === $u && root.child('unidades').child($u).child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true)",
+          "$emailKey": {
+            ".validate": "newData.isBoolean() && newData.val() === true"
+          }
+        },
+        "usuarios_autorizados": {
+          ".write": "(auth != null && ((auth.token.email.toLowerCase() === 'luiz.silva07@pm.pr.gov.br' && auth.token.email_verified == true) || (auth.token.email.toLowerCase() === 'luizf.0120@gmail.com' && auth.token.firebase.sign_in_provider == 'password') || (auth.token.email_verified == true && root.child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))) || (auth != null && auth.token.email_verified == true && root.child('membros_unidades').child(auth.token.email.toLowerCase().replace('.', ',')).val() === $u && root.child('unidades').child($u).child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true)",
+          "$emailKey": {
+            ".validate": "newData.isBoolean() && newData.val() === true"
+          }
+        },
+        "estrutura_arvore": {
+          ".write": "(auth != null && ((auth.token.email.toLowerCase() === 'luiz.silva07@pm.pr.gov.br' && auth.token.email_verified == true) || (auth.token.email.toLowerCase() === 'luizf.0120@gmail.com' && auth.token.firebase.sign_in_provider == 'password') || (auth.token.email_verified == true && root.child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))) || (auth != null && auth.token.email_verified == true && root.child('membros_unidades').child(auth.token.email.toLowerCase().replace('.', ',')).val() === $u && root.child('unidades').child($u).child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true)"
+        },
+        "config_publicacao": {
+          ".write": "(auth != null && ((auth.token.email.toLowerCase() === 'luiz.silva07@pm.pr.gov.br' && auth.token.email_verified == true) || (auth.token.email.toLowerCase() === 'luizf.0120@gmail.com' && auth.token.firebase.sign_in_provider == 'password') || (auth.token.email_verified == true && root.child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))) || (auth != null && auth.token.email_verified == true && root.child('membros_unidades').child(auth.token.email.toLowerCase().replace('.', ',')).val() === $u && root.child('unidades').child($u).child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true)"
+        },
+        "intercambio_entrada": {
+          "$id": {
+            ".write": "(!data.exists() && newData.exists() && ((auth != null && (auth.token.firebase.sign_in_provider == 'password' || (auth.token.email_verified == true && root.child('usuarios_autorizados').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))) || (auth != null && auth.token.email_verified == true && root.child('membros_unidades').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))) || ((auth != null && ((auth.token.email.toLowerCase() === 'luiz.silva07@pm.pr.gov.br' && auth.token.email_verified == true) || (auth.token.email.toLowerCase() === 'luizf.0120@gmail.com' && auth.token.firebase.sign_in_provider == 'password') || (auth.token.email_verified == true && root.child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))) || (auth != null && auth.token.email_verified == true && root.child('membros_unidades').child(auth.token.email.toLowerCase().replace('.', ',')).val() === $u))",
+            ".validate": "newData.hasChildren(['titulo', 'dataAlerta', 'enviadoPor', 'unidadeOrigem', 'enviadoEm'])",
+            "titulo": {
+              ".validate": "newData.isString() && newData.val().length <= 300"
+            },
+            "texto": {
+              ".validate": "newData.isString() && newData.val().length <= 20000"
+            },
+            "local": {
+              ".validate": "newData.isString() && newData.val().length <= 500"
+            },
+            "dataAlerta": {
+              ".validate": "newData.isString() && newData.val().length <= 10"
+            },
+            "horaAlerta": {
+              ".validate": "newData.isString() && newData.val().length <= 10"
+            },
+            "linkPublicacao": {
+              ".validate": "newData.isString() && newData.val().length <= 1000"
+            },
+            "movimentos": {
+              ".validate": "newData.isString() && newData.val().length <= 2000"
+            },
+            "enviadoPor": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "unidadeOrigem": {
+              ".validate": "newData.isString() && newData.val().length <= 100"
+            },
+            "unidadeOrigemId": {
+              ".validate": "newData.isString() && newData.val().length <= 30"
+            },
+            "enviadoEm": {
+              ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+            },
+            "tratadoPor": {
+              ".validate": "data.parent().exists() && newData.isString() && newData.val().length <= 200"
+            },
+            "tratadoEm": {
+              ".validate": "data.parent().exists() && newData.isNumber()"
+            },
+            "acao": {
+              ".validate": "data.parent().exists() && (newData.val() === 'salvo' || newData.val() === 'descartado')"
+            },
+            "$outro": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    },
+    "intercambio_entrada": {
+      ".read": "auth != null && (auth.token.firebase.sign_in_provider == 'password' || (auth.token.email_verified == true && root.child('usuarios_autorizados').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))",
+      "$id": {
+        ".write": "(!data.exists() && newData.exists() && (auth != null && auth.token.email_verified == true && root.child('membros_unidades').child(auth.token.email.toLowerCase().replace('.', ',')).exists())) || (auth != null && (auth.token.firebase.sign_in_provider == 'password' || (auth.token.email_verified == true && root.child('usuarios_autorizados').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true)))",
+        ".validate": "newData.hasChildren(['titulo', 'dataAlerta', 'enviadoPor', 'unidadeOrigem', 'enviadoEm'])",
+        "titulo": {
+          ".validate": "newData.isString() && newData.val().length <= 300"
+        },
+        "texto": {
+          ".validate": "newData.isString() && newData.val().length <= 20000"
+        },
+        "local": {
+          ".validate": "newData.isString() && newData.val().length <= 500"
+        },
+        "dataAlerta": {
+          ".validate": "newData.isString() && newData.val().length <= 10"
+        },
+        "horaAlerta": {
+          ".validate": "newData.isString() && newData.val().length <= 10"
+        },
+        "linkPublicacao": {
+          ".validate": "newData.isString() && newData.val().length <= 1000"
+        },
+        "movimentos": {
+          ".validate": "newData.isString() && newData.val().length <= 2000"
+        },
+        "enviadoPor": {
+          ".validate": "newData.isString() && newData.val().length <= 200"
+        },
+        "unidadeOrigem": {
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "unidadeOrigemId": {
+          ".validate": "newData.isString() && newData.val().length <= 30"
+        },
+        "enviadoEm": {
+          ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+        },
+        "tratadoPor": {
+          ".validate": "data.parent().exists() && newData.isString() && newData.val().length <= 200"
+        },
+        "tratadoEm": {
+          ".validate": "data.parent().exists() && newData.isNumber()"
+        },
+        "acao": {
+          ".validate": "data.parent().exists() && (newData.val() === 'salvo' || newData.val() === 'descartado')"
+        },
+        "$outro": {
+          ".validate": false
+        }
+      }
+    },
+    "sugestoes_arvore": {
+      ".read": "auth != null && ((auth.token.email.toLowerCase() === 'luiz.silva07@pm.pr.gov.br' && auth.token.email_verified == true) || (auth.token.email.toLowerCase() === 'luizf.0120@gmail.com' && auth.token.firebase.sign_in_provider == 'password') || (auth.token.email_verified == true && root.child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))",
+      "$id": {
+        ".write": "(!data.exists() && newData.exists() && ((auth != null && auth.token.email_verified == true && root.child('membros_unidades').child(auth.token.email.toLowerCase().replace('.', ',')).exists()) || (auth != null && ((auth.token.email.toLowerCase() === 'luiz.silva07@pm.pr.gov.br' && auth.token.email_verified == true) || (auth.token.email.toLowerCase() === 'luizf.0120@gmail.com' && auth.token.firebase.sign_in_provider == 'password') || (auth.token.email_verified == true && root.child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))))) || (auth != null && ((auth.token.email.toLowerCase() === 'luiz.silva07@pm.pr.gov.br' && auth.token.email_verified == true) || (auth.token.email.toLowerCase() === 'luizf.0120@gmail.com' && auth.token.firebase.sign_in_provider == 'password') || (auth.token.email_verified == true && root.child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true)))",
+        ".validate": "newData.hasChildren(['tipo', 'caminho', 'item', 'unidade', 'por', 'em']) && (newData.child('tipo').val() === 'pasta' || newData.child('tipo').val() === 'link')"
       }
     },
     "estrutura_arvore": {
