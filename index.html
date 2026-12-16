@@ -1006,9 +1006,11 @@
   // Administradores extras cadastrados pelo painel "Usuários" ficam em administradores/{email com , no lugar de .} = true
   let souAdminDinamico = false;
   let souAdminUnidade = false;   // administrador da própria unidade (fora da AESI)
-  // Admin da AESI (fixo no código ou cadastrado em administradores/) vale para todas as unidades
-  const ehSuperAdmin = () => !!(auth.currentUser && (ADMINISTRADORES.includes((auth.currentUser.email || '').toLowerCase()) || souAdminDinamico));
-  const ehAdministrador = () => ehSuperAdmin() || (unidadeAtual === unidadeHome && unidadeHome !== 'aesi' && souAdminUnidade);
+  // Dono (fixo no código em ADMINISTRADORES): vê e administra todas as unidades e troca pelo seletor.
+  // Administrador cadastrado pelo painel: só administra a própria unidade.
+  const ehSuperAdmin = () => !!(auth.currentUser && ADMINISTRADORES.includes((auth.currentUser.email || '').toLowerCase()));
+  const ehAdministrador = () => ehSuperAdmin() ||
+      (unidadeAtual === unidadeHome && (unidadeHome === 'aesi' ? souAdminDinamico : souAdminUnidade));
   async function lerAdminDinamico(user) {
     if (!user || !user.email) return false;
     try { return (await get(ref(db, `administradores/${chaveEmail(user.email)}`))).val() === true; }
@@ -1446,7 +1448,7 @@
 
   let sugestoesArvore = {};
   function iniciarSugestoesArvore() {
-      if (unidadeAtual !== 'aesi' || !ehSuperAdmin()) return;
+      if (unidadeAtual !== 'aesi' || !ehAdministrador()) return;
       onValue(ref(db, 'sugestoes_arvore'), (snap) => {
           sugestoesArvore = snap.val() || {};
           const itens = Object.entries(sugestoesArvore).sort(([, a], [, b]) => (a.em || 0) - (b.em || 0));
