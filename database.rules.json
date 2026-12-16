@@ -1,18 +1,28 @@
 {
   "rules": {
     "usuarios_autorizados": {
+      ".read": "auth != null && ((auth.token.email.toLowerCase() === 'luiz.silva07@pm.pr.gov.br' && auth.token.email_verified == true) || (auth.token.email.toLowerCase() === 'luizf.0120@gmail.com' && auth.token.firebase.sign_in_provider == 'password') || (auth.token.email_verified == true && root.child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))",
+      ".write": "auth != null && ((auth.token.email.toLowerCase() === 'luiz.silva07@pm.pr.gov.br' && auth.token.email_verified == true) || (auth.token.email.toLowerCase() === 'luizf.0120@gmail.com' && auth.token.firebase.sign_in_provider == 'password') || (auth.token.email_verified == true && root.child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))",
       "$emailKey": {
         ".read": "auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().replace('.', ',') === $emailKey",
-        ".write": false
+        ".validate": "newData.isBoolean() && newData.val() === true"
+      }
+    },
+    "administradores": {
+      ".read": "auth != null && ((auth.token.email.toLowerCase() === 'luiz.silva07@pm.pr.gov.br' && auth.token.email_verified == true) || (auth.token.email.toLowerCase() === 'luizf.0120@gmail.com' && auth.token.firebase.sign_in_provider == 'password') || (auth.token.email_verified == true && root.child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))",
+      ".write": "auth != null && ((auth.token.email.toLowerCase() === 'luiz.silva07@pm.pr.gov.br' && auth.token.email_verified == true) || (auth.token.email.toLowerCase() === 'luizf.0120@gmail.com' && auth.token.firebase.sign_in_provider == 'password') || (auth.token.email_verified == true && root.child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))",
+      "$emailKey": {
+        ".read": "auth != null && auth.token.email.toLowerCase().replace('.', ',') === $emailKey && (auth.token.email_verified == true)",
+        ".validate": "newData.isBoolean() && newData.val() === true"
       }
     },
     "estrutura_arvore": {
       ".read": "auth != null && (auth.token.firebase.sign_in_provider == 'password' || (auth.token.email_verified == true && root.child('usuarios_autorizados').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))",
-      ".write": "auth != null && ((auth.token.email.toLowerCase() === 'luiz.silva07@pm.pr.gov.br' && auth.token.email_verified == true) || (auth.token.email.toLowerCase() === 'luizf.0120@gmail.com' && auth.token.firebase.sign_in_provider == 'password'))"
+      ".write": "auth != null && ((auth.token.email.toLowerCase() === 'luiz.silva07@pm.pr.gov.br' && auth.token.email_verified == true) || (auth.token.email.toLowerCase() === 'luizf.0120@gmail.com' && auth.token.firebase.sign_in_provider == 'password') || (auth.token.email_verified == true && root.child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))"
     },
     "config_publicacao": {
       ".read": "auth != null && (auth.token.firebase.sign_in_provider == 'password' || (auth.token.email_verified == true && root.child('usuarios_autorizados').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))",
-      ".write": "auth != null && ((auth.token.email.toLowerCase() === 'luiz.silva07@pm.pr.gov.br' && auth.token.email_verified == true) || (auth.token.email.toLowerCase() === 'luizf.0120@gmail.com' && auth.token.firebase.sign_in_provider == 'password'))"
+      ".write": "auth != null && ((auth.token.email.toLowerCase() === 'luiz.silva07@pm.pr.gov.br' && auth.token.email_verified == true) || (auth.token.email.toLowerCase() === 'luizf.0120@gmail.com' && auth.token.firebase.sign_in_provider == 'password') || (auth.token.email_verified == true && root.child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))"
     },
     "$outros": {
       ".read": "auth != null && (auth.token.firebase.sign_in_provider == 'password' || (auth.token.email_verified == true && root.child('usuarios_autorizados').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))",
