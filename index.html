@@ -156,6 +156,20 @@
   #painel-usuarios .pu-tag.dono { background: var(--accent-orange); color: #000; }
   #painel-usuarios .pu-nota { font-size: 11px; color: #777; margin-top: 10px; line-height: 1.4; }
 
+  /* ===== Intercâmbio: eventos recebidos da outra unidade ===== */
+  #painel-intercambio { display: none; margin: 0 40px 15px; padding: 12px 16px; border: 1px solid #00bcd4; border-radius: 8px; background: #061a1c; box-shadow: 0 0 12px rgba(0,188,212,0.25); }
+  #painel-intercambio .ix-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  #painel-intercambio .ix-titulo { font-weight: bold; color: #00bcd4; }
+  #painel-intercambio .ix-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #12393d; border-radius: 6px; background: #0b1416; }
+  #painel-intercambio .ix-info { flex: 1; font-size: 13px; line-height: 1.4; }
+  #painel-intercambio .ix-sub { font-size: 11px; color: #7aa; }
+  #painel-intercambio button { background: #00bcd4; color: #000; border: none; border-radius: 5px; padding: 6px 12px; font-weight: bold; cursor: pointer; font-family: inherit; font-size: 12px; }
+  #painel-intercambio button.ix-avisos { background: none; color: #00bcd4; border: 1px solid #00bcd4; font-weight: normal; }
+  #painel-usuarios .pu-ix { border-top: 1px solid #333; margin-top: 14px; padding-top: 12px; font-size: 12px; color: #bbb; }
+  #painel-usuarios .pu-ix code { background: #000; border: 1px solid #333; padding: 3px 6px; border-radius: 4px; color: #0f0; word-break: break-all; user-select: all; }
+  #painel-usuarios .pu-ix input { flex: 1; min-width: 160px; background: #111; border: 1px solid #444; color: #eee; border-radius: 5px; padding: 7px 9px; font-family: inherit; }
+  @media (max-width: 768px) { #painel-intercambio { margin: 0 15px 15px; } }
+
   .header-container { display: flex; justify-content: space-between; align-items: center; padding: 10px 40px; margin-bottom: 10px; }
   .header-title { font-size: 24px; font-weight: bold; letter-spacing: 1px; display: flex; flex-direction: column; }
   .date-badge { font-size: 12px; color: #888; margin-top: 4px; font-weight: normal; }
@@ -580,6 +594,14 @@
     </div>
   </div>
 
+  <div id="painel-intercambio">
+    <div class="ix-topo">
+      <span class="ix-titulo">📨 Eventos recebidos de <span id="ix-parceiro"></span>: <span id="ix-qtd">0</span></span>
+      <button type="button" class="ix-avisos" id="ix-ativar-avisos" style="display: none;" onclick="window.ativarAvisosIntercambio()">🔔 Ativar avisos no navegador</button>
+    </div>
+    <div id="ix-lista" style="display: flex; flex-direction: column; gap: 6px;"></div>
+  </div>
+
   <div id="painel-aprovacao" style="display: none; margin: 0 40px 15px; padding: 12px 16px; border: 1px solid var(--accent-orange); border-radius: 8px; background: #1a1206;">
     <div style="font-weight: bold; color: var(--accent-orange); margin-bottom: 8px;">⏳ Eventos aguardando aprovação: <span id="qtd-pendentes">0</span></div>
     <div id="lista-pendentes" style="display: flex; flex-direction: column; gap: 6px;"></div>
@@ -738,6 +760,7 @@
     <div class="nota-actions">
         <button class="btn-fechar-nota" onclick="window.fecharModalNota()">Cancelar</button>
         <button id="btn-modal-rejeitar" class="btn-fechar-nota" style="display: none; background: var(--accent-red); color: #fff;" onclick="window.rejeitarEventoPendente()">🗑️ Rejeitar</button>
+        <button id="btn-modal-descartar-ix" class="btn-fechar-nota" style="display: none; background: var(--accent-red); color: #fff;" onclick="window.descartarIntercambio()">🗑️ Descartar</button>
         <button id="btn-modal-gravar" class="btn-salvar-nota" onclick="window.salvarNotaFirebase()">Gravar Alerta</button>
     </div>
 </div>
@@ -801,6 +824,13 @@
     </div>
     <div class="pu-msg" id="pu-msg"></div>
     <div class="pu-lista" id="pu-lista"><div style="color:#666; font-size:12px; text-align:center;">Carregando...</div></div>
+    <div class="pu-ix">
+      <div style="font-weight: bold; color: #00bcd4; margin-bottom: 8px;">🔗 Intercâmbio com <span class="ix-nome-parceiro"></span></div>
+      <div style="margin-bottom: 6px;">Senha de <b>entrada</b> (mande para a outra unidade cadastrar como senha de envio):</div>
+      <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px;"><code id="ix-segredo-entrada">...</code><button class="pu-btn" onclick="window.gerarSegredoIntercambio()">Gerar nova</button></div>
+      <div style="margin-bottom: 6px;">Senha de <b>envio</b> (a que a outra unidade gerou): <span id="ix-status-envio"></span></div>
+      <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;"><input type="text" id="ix-segredo-envio" placeholder="cole aqui" autocomplete="off"><button class="pu-btn" onclick="window.salvarSegredoEnvio()">Salvar</button></div>
+    </div>
     <div class="pu-nota">Vale para login com Google: a pessoa entra com a conta Google desse e-mail. Contas de e-mail/senha continuam sendo criadas no console do Firebase. Quem é <b>dono</b> está fixo no código e não pode ser removido por aqui.</div>
   </div>
 </div>
@@ -818,7 +848,7 @@
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-  import { getAuth, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  import { getAuth, signInAnonymously, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
   import { getDatabase, ref, onValue, set, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
   const firebaseConfig = {
@@ -829,6 +859,21 @@
     storageBucket: "aesi-movimentos-sociais.firebasestorage.app",
     messagingSenderId: "957926070108",
     appId: "1:957926070108:web:6673062b6e703d9e741399"
+  };
+
+  // ===== INTERCÂMBIO DE EVENTOS COM A OUTRA UNIDADE =====
+  // Todo evento novo que entra no calendário daqui é entregue na caixa de entrada da outra unidade, e vice-versa.
+  // Cole abaixo o firebaseConfig do projeto da OUTRA unidade. Enquanto estiver "COLE_AQUI", o intercâmbio fica desligado.
+  const INTERCAMBIO = {
+    minhaUnidade: 'AESI BPCHOQUE',
+    nomeParceiro: 'UNIDADE PARCEIRA',
+    firebaseParceiro: {
+      apiKey: "COLE_AQUI",
+      authDomain: "PROJETO-PARCEIRO.firebaseapp.com",
+      databaseURL: "https://PROJETO-PARCEIRO-default-rtdb.firebaseio.com",
+      projectId: "PROJETO-PARCEIRO",
+      appId: "COLE_AQUI"
+    }
   };
 
   const app = initializeApp(firebaseConfig);
@@ -1138,6 +1183,8 @@
           onValue(ref(db, 'usuarios_autorizados'), (snap) => { puAutorizados = snap.val() || {}; puRenderizar(); }, erro),
           onValue(ref(db, 'administradores'), (snap) => { puAdmins = snap.val() || {}; puRenderizar(); }, erro)
       ];
+      document.querySelectorAll('.ix-nome-parceiro').forEach(el => el.textContent = INTERCAMBIO.nomeParceiro);
+      carregarSegredosIntercambio();
       setTimeout(() => document.getElementById('pu-email').focus(), 50);
   };
   window.fecharPainelUsuarios = function() {
@@ -1182,6 +1229,196 @@
           puMsg(`${email} excluído.`, 'var(--accent-green)');
       } catch (e) { console.error(e); puMsg('Não foi possível excluir (sem permissão no banco).', 'var(--accent-red)'); }
   };
+
+  /* =====================================================================
+     INTERCÂMBIO COM A OUTRA UNIDADE
+     Envio: login anônimo no Firebase da outra unidade e gravação em intercambio_entrada/{id},
+            com a senha de envio (config/intercambio_segredo_envio). Sem a senha certa as regras de lá recusam.
+     Recebimento: intercambio_entrada/{id} deste banco. Quando alguém salva ou descarta,
+            o item ganha tratadoPor/acao e some para todos.
+     ===================================================================== */
+  const ixAtivo = INTERCAMBIO.firebaseParceiro.apiKey && INTERCAMBIO.firebaseParceiro.apiKey !== 'COLE_AQUI';
+  let intercambioRecebidos = {};
+  let intercambioAberto = null;   // id do recebido aberto na janela de cadastro
+  let appParceiro = null;
+  const IX_AVISADOS = 'intercambio_avisados';
+
+  async function enviarIntercambio(ev) {
+      if (!ixAtivo) return;
+      try {
+          const segredo = (await get(ref(db, 'config/intercambio_segredo_envio'))).val();
+          if (!segredo) { console.warn('Intercâmbio: falta config/intercambio_segredo_envio'); return; }
+          if (!appParceiro) appParceiro = initializeApp(INTERCAMBIO.firebaseParceiro, 'parceiro');
+          const authP = getAuth(appParceiro);
+          if (!authP.currentUser) await signInAnonymously(authP);
+          const dbP = getDatabase(appParceiro);
+          const id = `IX_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+          const corta = (v, n) => String(v || '').slice(0, n);
+          await set(ref(dbP, `intercambio_entrada/${id}`), {
+              titulo: corta(ev.titulo, 300) || 'Evento Geral',
+              texto: corta(ev.texto, 20000),
+              local: corta(ev.local, 500),
+              dataAlerta: corta(ev.dataAlerta, 10),
+              horaAlerta: corta(ev.horaAlerta, 10),
+              linkPublicacao: corta(ev.linkPublicacao, 1000),
+              movimentos: corta(ev.movimentos, 2000),
+              enviadoPor: corta(auth.currentUser && auth.currentUser.email, 200),
+              unidadeOrigem: corta(INTERCAMBIO.minhaUnidade, 100),
+              enviadoEm: Date.now(),
+              segredo
+          });
+      } catch (e) {
+          console.error('Intercâmbio: falha ao enviar', e);
+          alert(`⚠️ O evento foi salvo aqui, mas não foi entregue para ${INTERCAMBIO.nomeParceiro}.\n(${e.code || e.message})`);
+      }
+  }
+
+  async function marcarIntercambioTratado(id, acao) {
+      const quem = (auth.currentUser && auth.currentUser.email) || 'desconhecido';
+      try {
+          await set(ref(db, `intercambio_entrada/${id}/tratadoEm`), Date.now());
+          await set(ref(db, `intercambio_entrada/${id}/acao`), acao);
+          await set(ref(db, `intercambio_entrada/${id}/tratadoPor`), quem);
+      } catch (e) { console.error('Intercâmbio: falha ao baixar o recebido', e); }
+  }
+
+  function bipIntercambio() {
+      try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          [0, 0.18].forEach(t => {
+              const o = ctx.createOscillator(), g = ctx.createGain();
+              o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+              g.gain.setValueAtTime(0.15, ctx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.15);
+              o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.16);
+          });
+      } catch (e) {}
+  }
+
+  function atualizarBotaoAvisos() {
+      const b = document.getElementById('ix-ativar-avisos');
+      b.style.display = ('Notification' in window && Notification.permission === 'default') ? '' : 'none';
+  }
+  window.ativarAvisosIntercambio = async function() {
+      if (!('Notification' in window)) return;
+      try { await Notification.requestPermission(); } catch (e) {}
+      atualizarBotaoAvisos();
+  };
+
+  function renderizarIntercambio() {
+      const pendentes = Object.entries(intercambioRecebidos)
+          .filter(([, r]) => r && !r.tratadoPor)
+          .sort(([, a], [, b]) => (a.enviadoEm || 0) - (b.enviadoEm || 0));
+      const painel = document.getElementById('painel-intercambio');
+      document.getElementById('ix-qtd').textContent = pendentes.length;
+      painel.style.display = pendentes.length ? 'block' : 'none';
+      const lista = document.getElementById('ix-lista'); lista.innerHTML = '';
+      pendentes.forEach(([id, r]) => {
+          const item = document.createElement('div'); item.className = 'ix-item';
+          const info = document.createElement('div'); info.className = 'ix-info';
+          const t = document.createElement('div'); t.style.fontWeight = 'bold'; t.textContent = r.titulo || 'Evento Geral';
+          const sub = document.createElement('div'); sub.className = 'ix-sub';
+          const quando = r.dataAlerta ? r.dataAlerta.split('-').reverse().join('/') + (r.horaAlerta ? ' ' + r.horaAlerta : '') : 'sem data';
+          sub.textContent = `📅 ${quando}${r.local ? ' · 📍 ' + r.local : ''} · enviado por ${r.enviadoPor || '?'} (${r.unidadeOrigem || INTERCAMBIO.nomeParceiro})`;
+          info.appendChild(t); info.appendChild(sub);
+          const abrir = document.createElement('button'); abrir.textContent = 'Abrir'; abrir.onclick = () => window.abrirIntercambio(id);
+          item.appendChild(info); item.appendChild(abrir); lista.appendChild(item);
+      });
+
+      // Aviso sonoro e do navegador só para o que ainda não foi avisado neste aparelho
+      let avisados = [];
+      try { avisados = JSON.parse(localStorage.getItem(IX_AVISADOS) || '[]'); } catch (e) {}
+      const novos = pendentes.filter(([id]) => !avisados.includes(id));
+      if (novos.length) {
+          bipIntercambio();
+          if ('Notification' in window && Notification.permission === 'granted') {
+              novos.slice(0, 3).forEach(([id, r]) => {
+                  try {
+                      const n = new Notification(`📨 Evento de ${r.unidadeOrigem || INTERCAMBIO.nomeParceiro}`, {
+                          body: `${r.titulo || 'Evento'}${r.dataAlerta ? ' — ' + r.dataAlerta.split('-').reverse().join('/') : ''}`,
+                          tag: id
+                      });
+                      n.onclick = () => { window.focus(); window.abrirIntercambio(id); n.close(); };
+                  } catch (e) {}
+              });
+          }
+          const ativos = new Set(Object.keys(intercambioRecebidos));
+          avisados = [...avisados.filter(a => ativos.has(a)), ...novos.map(([id]) => id)];
+          try { localStorage.setItem(IX_AVISADOS, JSON.stringify(avisados)); } catch (e) {}
+      }
+
+      // Se outro usuário resolveu o evento que está aberto aqui, fecha a janela
+      if (intercambioAberto && (!intercambioRecebidos[intercambioAberto] || intercambioRecebidos[intercambioAberto].tratadoPor)) {
+          const r = intercambioRecebidos[intercambioAberto];
+          window.fecharModalNota();
+          alert(`Este evento já foi ${r && r.acao === 'descartado' ? 'descartado' : 'cadastrado'} por ${(r && r.tratadoPor) || 'outro usuário'}.`);
+      }
+  }
+
+  function iniciarIntercambio() {
+      document.getElementById('ix-parceiro').textContent = INTERCAMBIO.nomeParceiro;
+      atualizarBotaoAvisos();
+      onValue(ref(db, 'intercambio_entrada'), (snap) => {
+          intercambioRecebidos = snap.val() || {};
+          renderizarIntercambio();
+      }, (e) => console.error('Intercâmbio: sem leitura da caixa de entrada', e));
+  }
+
+  window.abrirIntercambio = function(id) {
+      const r = intercambioRecebidos[id];
+      if (!r || r.tratadoPor) return;
+      contextoAtual = 'direto'; alvoAtualNota = "";
+      window.CURRENT_IA_TEXTO_BRUTO = "";
+      document.getElementById('nota-alvo-titulo').innerText = `📨 Evento recebido de ${r.unidadeOrigem || INTERCAMBIO.nomeParceiro}`;
+      document.getElementById('nota-titulo').value = r.titulo || "";
+      document.getElementById('nota-textarea').value = (r.texto || "") +
+          (r.movimentos ? `\n\n[Movimento na ${r.unidadeOrigem || INTERCAMBIO.nomeParceiro}: ${r.movimentos}]` : "");
+      document.getElementById('nota-local').value = r.local || "";
+      document.getElementById('nota-data').value = r.dataAlerta || "";
+      document.getElementById('nota-hora').value = r.horaAlerta || "";
+      document.getElementById('nota-link-pub').value = r.linkPublicacao || "";
+      window.inicializarCamposMovimento([]);
+      document.getElementById('container-local').style.display = 'block';
+      document.getElementById('container-tempo').style.display = 'flex';
+      document.getElementById('container-atrelar-movimento').style.display = 'block';
+      document.getElementById('container-link-pub').style.display = 'block';
+      prepararBotaoGravar("Gravar Alerta");
+      intercambioAberto = id;
+      document.getElementById('btn-modal-descartar-ix').style.display = 'block';
+      document.getElementById('modal-overlay').style.display = 'block';
+      document.getElementById('nota-modal').style.display = 'block';
+  };
+
+  window.descartarIntercambio = async function() {
+      const id = intercambioAberto;
+      if (!id) return;
+      if (!confirm('Descartar este evento? Ele some da lista para todos os usuários.')) return;
+      intercambioAberto = null;
+      await marcarIntercambioTratado(id, 'descartado');
+      window.fecharModalNota();
+  };
+
+  // ----- Senhas do intercâmbio (painel de usuários, só administradores)
+  window.gerarSegredoIntercambio = async function() {
+      if (!confirm(`Gerar uma senha de entrada nova?\n\n${INTERCAMBIO.nomeParceiro} vai parar de conseguir enviar até cadastrar a senha nova lá.`)) return;
+      const bytes = new Uint8Array(24); crypto.getRandomValues(bytes);
+      const segredo = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+      try { await set(ref(db, 'intercambio_segredo'), segredo); carregarSegredosIntercambio(); }
+      catch (e) { alert('Sem permissão para gravar a senha (confira as regras do banco).'); }
+  };
+  window.salvarSegredoEnvio = async function() {
+      const v = document.getElementById('ix-segredo-envio').value.trim();
+      if (!/^[0-9a-f]{48}$/.test(v)) { alert('Cole a senha de 48 caracteres que a outra unidade gerou.'); return; }
+      try { await set(ref(db, 'config/intercambio_segredo_envio'), v); document.getElementById('ix-segredo-envio').value = ''; carregarSegredosIntercambio(); }
+      catch (e) { alert('Sem permissão para gravar.'); }
+  };
+  async function carregarSegredosIntercambio() {
+      let entrada = null, envio = null;
+      try { entrada = (await get(ref(db, 'intercambio_segredo'))).val(); } catch (e) {}
+      try { envio = (await get(ref(db, 'config/intercambio_segredo_envio'))).val(); } catch (e) {}
+      document.getElementById('ix-segredo-entrada').textContent = entrada || '(nenhuma — gere uma)';
+      document.getElementById('ix-status-envio').textContent = envio ? '✅ cadastrada' : '❌ não cadastrada';
+      document.getElementById('ix-status-envio').style.color = envio ? 'var(--accent-green)' : 'var(--accent-red)';
+  }
 
   onAuthStateChanged(auth, async (user) => {
     if (user) {
@@ -1329,6 +1566,7 @@
 
   function iniciarSistemaC2() {
       iniciarModoPublicacao();
+      iniciarIntercambio();
       iniciarFilaAprovacao();
       iniciarMovimentosAndamento();
       get(ref(db, 'estrutura_arvore')).then(snap => {
@@ -1679,7 +1917,9 @@ function prepararBotaoGravar(texto) {
     btn.disabled = false;
     btn.innerText = texto;
     document.getElementById('btn-modal-rejeitar').style.display = 'none';
+    document.getElementById('btn-modal-descartar-ix').style.display = 'none';
     revisandoPublicado = false;
+    intercambioAberto = null;
 }
 
 // Eventos já publicados (modo "Revisar depois") que nenhum administrador revisou ainda
@@ -2232,6 +2472,8 @@ window.abrirModalTatico = function(e, idUnico, titulo, tipo) {
 
 window.fecharModalNota = function() {
       document.getElementById('btn-modal-rejeitar').style.display = 'none';
+      document.getElementById('btn-modal-descartar-ix').style.display = 'none';
+      intercambioAberto = null;
       document.getElementById('modal-overlay').style.display = 'none';
       document.getElementById('nota-modal').style.display = 'none';
       document.getElementById('ia-input-modal').style.display = 'none';
@@ -2380,6 +2622,19 @@ window.obterMetricasInstagram = async function(urlPost) {
   
 
 window.salvarNotaFirebase = async function() {
+    const ixRecebido = intercambioAberto ? { id: intercambioAberto, ...(intercambioRecebidos[intercambioAberto] || {}) } : null;
+    if (ixRecebido) {
+        // Outro usuário pode ter resolvido este evento enquanto a janela estava aberta
+        try {
+            const snapIx = await get(ref(db, `intercambio_entrada/${ixRecebido.id}`));
+            const atual = snapIx.val();
+            if (atual && atual.tratadoPor) {
+                alert(`Este evento já foi ${atual.acao === 'descartado' ? 'descartado' : 'cadastrado'} por ${atual.tratadoPor}.`);
+                window.fecharModalNota();
+                return;
+            }
+        } catch (e) {}
+    }
     // Captura os valores do formulário
     const tituloDigitado = document.getElementById('nota-titulo').value.trim();
     const texto = document.getElementById('nota-textarea').value.trim();
@@ -2458,6 +2713,8 @@ window.salvarNotaFirebase = async function() {
                 keyId: uniqueKey,
                 numeroManifestantes: dadosExistentes.numeroManifestantes || null,
                 textoBruto: window.CURRENT_IA_TEXTO_BRUTO || dadosExistentes.textoBruto || "",
+                ...(ixRecebido ? { origemIntercambio: ixRecebido.unidadeOrigem || INTERCAMBIO.nomeParceiro, enviadoPorIntercambio: ixRecebido.enviadoPor || '' }
+                               : (dadosExistentes.origemIntercambio ? { origemIntercambio: dadosExistentes.origemIntercambio, enviadoPorIntercambio: dadosExistentes.enviadoPorIntercambio || '' } : {})),
                 ...(aguardaAprovacao ? { dataEnvio: dataHojeISO } : {}),
                 ...(revisao ? { aprovadoPor: user, aprovadoEm: `${dataHojeISO} ${obterHoraBrasilia()}` }
                            : (dadosExistentes.aprovadoPor ? { aprovadoPor: dadosExistentes.aprovadoPor, aprovadoEm: dadosExistentes.aprovadoEm || "" } : {})),
@@ -2466,6 +2723,11 @@ window.salvarNotaFirebase = async function() {
                                  : (!marcarRevisao && dadosExistentes.revisadoPor ? { revisadoPor: dadosExistentes.revisadoPor, revisadoEm: dadosExistentes.revisadoEm || "" } : {}))
             });
             if (revisao) await set(origemRef, null);   // saiu da fila: agora está no calendário
+            // Entrou agora no calendário (evento novo ou aprovado da fila) e não veio da outra unidade: entrega na caixa dela
+            if (!aguardaAprovacao && (revisao || !alvoAtualNota) && !ixRecebido && !dadosExistentes.origemIntercambio) {
+                enviarIntercambio({ titulo: tituloFinal, texto, local, dataAlerta, horaAlerta, linkPublicacao, movimentos: movimentosAtrelados.join(' | ') });
+            }
+            if (ixRecebido) { intercambioAberto = null; marcarIntercambioTratado(ixRecebido.id, 'salvo'); }
             if (aguardaAprovacao) alert("✅ Evento enviado para aprovação.\n\nEle aparecerá no calendário depois de aprovado.");
         }
     } else if (contextoAtual === 'postit') {

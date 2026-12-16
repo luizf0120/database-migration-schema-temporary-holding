@@ -16,6 +16,63 @@
         ".validate": "newData.isBoolean() && newData.val() === true"
       }
     },
+    "intercambio_segredo": {
+      ".read": "auth != null && ((auth.token.email.toLowerCase() === 'luiz.silva07@pm.pr.gov.br' && auth.token.email_verified == true) || (auth.token.email.toLowerCase() === 'luizf.0120@gmail.com' && auth.token.firebase.sign_in_provider == 'password') || (auth.token.email_verified == true && root.child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))",
+      ".write": "auth != null && ((auth.token.email.toLowerCase() === 'luiz.silva07@pm.pr.gov.br' && auth.token.email_verified == true) || (auth.token.email.toLowerCase() === 'luizf.0120@gmail.com' && auth.token.firebase.sign_in_provider == 'password') || (auth.token.email_verified == true && root.child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))",
+      ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{48}$/)"
+    },
+    "intercambio_entrada": {
+      ".read": "auth != null && (auth.token.firebase.sign_in_provider == 'password' || (auth.token.email_verified == true && root.child('usuarios_autorizados').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))",
+      "$id": {
+        ".write": "(auth != null && auth.provider == 'anonymous' && !data.exists() && newData.exists()) || (auth != null && (auth.token.firebase.sign_in_provider == 'password' || (auth.token.email_verified == true && root.child('usuarios_autorizados').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true)))",
+        ".validate": "newData.hasChildren(['titulo', 'dataAlerta', 'enviadoPor', 'unidadeOrigem', 'enviadoEm']) && (data.exists() || (root.child('intercambio_segredo').exists() && newData.child('segredo').val() === root.child('intercambio_segredo').val()))",
+        "titulo": {
+          ".validate": "newData.isString() && newData.val().length <= 300"
+        },
+        "texto": {
+          ".validate": "newData.isString() && newData.val().length <= 20000"
+        },
+        "local": {
+          ".validate": "newData.isString() && newData.val().length <= 500"
+        },
+        "dataAlerta": {
+          ".validate": "newData.isString() && newData.val().length <= 10"
+        },
+        "horaAlerta": {
+          ".validate": "newData.isString() && newData.val().length <= 10"
+        },
+        "linkPublicacao": {
+          ".validate": "newData.isString() && newData.val().length <= 1000"
+        },
+        "movimentos": {
+          ".validate": "newData.isString() && newData.val().length <= 2000"
+        },
+        "enviadoPor": {
+          ".validate": "newData.isString() && newData.val().length <= 200"
+        },
+        "unidadeOrigem": {
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "enviadoEm": {
+          ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+        },
+        "segredo": {
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "tratadoPor": {
+          ".validate": "data.parent().exists() && newData.isString() && newData.val().length <= 200"
+        },
+        "tratadoEm": {
+          ".validate": "data.parent().exists() && newData.isNumber()"
+        },
+        "acao": {
+          ".validate": "data.parent().exists() && (newData.val() === 'salvo' || newData.val() === 'descartado')"
+        },
+        "$outro": {
+          ".validate": false
+        }
+      }
+    },
     "estrutura_arvore": {
       ".read": "auth != null && (auth.token.firebase.sign_in_provider == 'password' || (auth.token.email_verified == true && root.child('usuarios_autorizados').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))",
       ".write": "auth != null && ((auth.token.email.toLowerCase() === 'luiz.silva07@pm.pr.gov.br' && auth.token.email_verified == true) || (auth.token.email.toLowerCase() === 'luizf.0120@gmail.com' && auth.token.firebase.sign_in_provider == 'password') || (auth.token.email_verified == true && root.child('administradores').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))"
