@@ -1798,6 +1798,55 @@ const bottom15 = estatisticasCompletas.filter(s => s.caminho && s.caminho[0] !==
         document.getElementById('list-bottom').innerHTML = bottom15.map(s => `<li data-caminho="${s.caminho.join(' > ')}" onclick="window.focarCaminhoDireto(this.getAttribute('data-caminho'))"><span>${s.titulo}</span> <span class="stat-count">${s.count} cliques</span></li>`).join('');
   }
 
+// Marcador gravado em numeroManifestantes quando o público real é desconhecido.
+// Evento com esse marcador não volta a ser perguntado e fica fora das estatísticas
+// (âncora H_ult, tendência ΔH e memória de erros da IA).
+const PUBLICO_NAO_SEI = 'NAO_SEI';
+window.publicoDesconhecido = (v) => v != null && String(v).trim().toUpperCase() === PUBLICO_NAO_SEI;
+
+// Janela da pergunta de público: campo numérico + "Não sei" + "Depois".
+// Resolve com o número (string), PUBLICO_NAO_SEI, ou null (perguntar de novo numa próxima sessão).
+// As perguntas entram numa fila para não abrirem uma por cima da outra.
+let filaPerguntaPublico = Promise.resolve();
+function perguntarPublico(descricaoEvento) {
+    const pergunta = () => new Promise(resolve => {
+        const fundo = document.createElement('div');
+        fundo.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:30000;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(2px);';
+        fundo.innerHTML = `
+          <div style="background:#141414;border:1px solid var(--accent-yellow);border-radius:8px;padding:20px;width:min(380px,90vw);color:#ddd;font-family:inherit;box-shadow:0 0 20px rgba(0,0,0,0.6);">
+            <h4 style="margin:0 0 12px 0;color:var(--accent-yellow);font-size:15px;border-bottom:1px solid #333;padding-bottom:8px;">[CONSOLIDAÇÃO DE INTELIGÊNCIA]</h4>
+            <p style="margin:0 0 12px 0;font-size:13px;line-height:1.4;"></p>
+            <label style="font-size:12px;color:#aaa;">Número estimado de MANIFESTANTES participantes:</label>
+            <input type="number" min="0" inputmode="numeric" style="width:100%;box-sizing:border-box;margin:6px 0 4px 0;padding:8px;background:#000;border:1px solid #444;border-radius:4px;color:#fff;font-size:15px;">
+            <div class="erro-publico" style="color:#ff5252;font-size:11px;min-height:14px;"></div>
+            <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+              <button data-acao="salvar" style="flex:1;padding:8px;background:var(--accent-yellow);color:#000;border:none;border-radius:4px;font-weight:bold;cursor:pointer;">Salvar número</button>
+              <button data-acao="naosei" title="O evento não entra nas estatísticas do movimento" style="flex:1;padding:8px;background:#333;color:#fff;border:1px solid #666;border-radius:4px;font-weight:bold;cursor:pointer;">🤷 Não sei</button>
+              <button data-acao="depois" style="padding:8px 10px;background:transparent;color:#888;border:1px solid #333;border-radius:4px;cursor:pointer;">Depois</button>
+            </div>
+            <p style="margin:10px 0 0 0;font-size:11px;color:#777;">"Não sei" registra o evento como público desconhecido: ele não é perguntado de novo e não entra no cálculo de tendência do movimento.</p>
+          </div>`;
+        fundo.querySelector('p').textContent = descricaoEvento;
+        const campo = fundo.querySelector('input');
+        const erro = fundo.querySelector('.erro-publico');
+        const fechar = (valor) => { fundo.remove(); resolve(valor); };
+        const salvar = () => {
+            const v = campo.value.trim();
+            if (v === '' || isNaN(parseInt(v, 10)) || parseInt(v, 10) < 0) { erro.textContent = 'Digite um número, ou escolha "Não sei".'; campo.focus(); return; }
+            fechar(String(parseInt(v, 10)));
+        };
+        fundo.querySelector('[data-acao="salvar"]').onclick = salvar;
+        fundo.querySelector('[data-acao="naosei"]').onclick = () => fechar(PUBLICO_NAO_SEI);
+        fundo.querySelector('[data-acao="depois"]').onclick = () => fechar(null);
+        campo.addEventListener('keydown', e => { if (e.key === 'Enter') salvar(); if (e.key === 'Escape') fechar(null); });
+        document.body.appendChild(fundo);
+        setTimeout(() => campo.focus(), 50);
+    });
+    const resultado = filaPerguntaPublico.then(pergunta);
+    filaPerguntaPublico = resultado.catch(() => null);
+    return resultado;
+}
+
 function verificarAlertasExpirados() {
       // Bloqueio: Apenas este usuário específico recebe o questionamento de público
       if (!auth.currentUser || (auth.currentUser.email || '').toLowerCase() !== UN().adminPrincipal) {
@@ -1805,71 +1854,34 @@ function verificarAlertasExpirados() {
       }
 
       const agoraStr = obterDataBrasiliaISO() + " " + obterHoraBrasilia();
-      
+
+      const perguntarSeVenceu = (chave, nota, descricao, caminho) => {
+          if (!nota || !nota.dataAlerta || !nota.horaAlerta) return;
+          const alvoStr = nota.dataAlerta + " " + nota.horaAlerta;
+          // Se o evento passou, não foi perguntado nesta sessão e ainda não tem resposta salva (número ou "não sei")
+          if (alvoStr <= agoraStr && !alertasPromptadosSessao.includes(chave) && !nota.numeroManifestantes) {
+              alertasPromptadosSessao.push(chave);
+              setTimeout(async () => {
+                  const resposta = await perguntarPublico(descricao);
+                  if (resposta !== null) {
+                      set(refU(caminho), { ...nota, numeroManifestantes: resposta });
+                  }
+              }, 600);
+          }
+      };
+
       // 1. Varredura nos eventos por pasta (agenda)
       Object.keys(agendaMenusGlobais).forEach(safeKey => {
           const nota = agendaMenusGlobais[safeKey];
-          if (nota && nota.dataAlerta && nota.horaAlerta) {
-              const alvoStr = nota.dataAlerta + " " + nota.horaAlerta;
-              
-              // Se o evento passou, não foi perguntado nesta sessão e ainda não tem o número salvo
-              if (alvoStr <= agoraStr && !alertasPromptadosSessao.includes(safeKey) && !nota.numeroManifestantes) {
-                  alertasPromptadosSessao.push(safeKey); 
-                  setTimeout(() => {
-                      const quantidade = prompt(`[CONSOLIDAÇÃO DE INTELIGÊNCIA]\nO evento de "${nota.tituloOrigem}" já ocorreu.\n\nInsira o número estimado de MANIFESTANTES participantes:`);
-                      if (quantidade !== null && quantidade.trim() !== "") {
-                          set(refU(`monitoramentoDiario/${dataHojeISO}/agenda_menus/${safeKey}`), {
-                              ...nota,
-                              numeroManifestantes: quantidade.trim()
-                          });
-                      }
-                  }, 600);
-              }
-          }
+          perguntarSeVenceu(safeKey, nota, `O evento de "${nota && nota.tituloOrigem}" já ocorreu.`,
+              `monitoramentoDiario/${dataHojeISO}/agenda_menus/${safeKey}`);
       });
 
       // 2. Varredura nos agendamentos diretos do calendário
       Object.keys(alertasCalendarioGlobais).forEach(keyId => {
           const nota = alertasCalendarioGlobais[keyId];
-          if (nota && nota.dataAlerta && nota.horaAlerta) {
-              const alvoStr = nota.dataAlerta + " " + nota.horaAlerta;
-              
-              // Se o evento passou, não foi perguntado nesta sessão e ainda não tem o número salvo
-              if (alvoStr <= agoraStr && !alertasPromptadosSessao.includes(keyId) && !nota.numeroManifestantes) {
-                  alertasPromptadosSessao.push(keyId);
-                  setTimeout(() => {
-                      const quantidade = prompt(`[CONSOLIDAÇÃO DE INTELIGÊNCIA]\nO agendamento direto "${nota.tituloOrigem}" já ocorreu.\n\nInsira o número estimado de MANIFESTANTES participantes:`);
-                      if (quantidade !== null && quantidade.trim() !== "") {
-                          set(refU(`alertas_calendario/${keyId}`), {
-                              ...nota,
-                              numeroManifestantes: quantidade.trim()
-                          });
-                      }
-                  }, 600);
-              }
-          }
-      });
-
-      // 2. Varredura nos agendamentos diretos do calendário
-      Object.keys(alertasCalendarioGlobais).forEach(keyId => {
-          const nota = alertasCalendarioGlobais[keyId];
-          if (nota && nota.dataAlerta && nota.horaAlerta) {
-              const alvoStr = nota.dataAlerta + " " + nota.horaAlerta;
-              
-              // Se o evento passou, não foi perguntado nesta sessão e ainda não tem o número salvo
-              if (alvoStr <= agoraStr && !alertasPromptadosSessao.includes(keyId) && !nota.numeroManifestantes) {
-                  alertasPromptadosSessao.push(keyId);
-                  setTimeout(() => {
-                      const quantidade = prompt(`[CONSOLIDAÇÃO DE INTELIGÊNCIA]\nO agendamento direto "${nota.tituloOrigem}" já ocorreu.\n\nInsira o número estimado de MANIFESTANTES participantes:`);
-                      if (quantidade !== null && quantidade.trim() !== "") {
-                          set(refU(`alertas_calendario/${keyId}`), {
-                              ...nota,
-                              numeroManifestantes: quantidade.trim()
-                          });
-                      }
-                  }, 600);
-              }
-          }
+          perguntarSeVenceu(keyId, nota, `O agendamento direto "${nota && nota.tituloOrigem}" já ocorreu.`,
+              `alertas_calendario/${keyId}`);
       });
   }
 
@@ -2217,7 +2229,9 @@ if (nota.metricasInsta) {
           ${nota.previsaoIA ? `<p><strong>🤖 Previsão de Público (IA):</strong> <span style="color: #ea80fc; font-weight: bold; font-size: 15px;">${nota.previsaoIA}</span></p>` : ''}
           ${nota.consideracoesIA ? `<p><strong>📊 Fatores Considerados (IA):</strong> <span style="color: #aaa; font-style: italic; display: block; margin-top: 4px; padding-left: 8px; border-left: 3px solid #ea80fc; line-height: 1.4; font-size: 12px;">"${nota.consideracoesIA}"</span></p>` : ''}
           
-          ${nota.numeroManifestantes ? `<p><strong>👥 Manifestantes Constatados:</strong> <span style="color: var(--accent-yellow); font-weight: bold;">${nota.numeroManifestantes} participantes</span></p>` : ''}
+          ${nota.numeroManifestantes ? (window.publicoDesconhecido(nota.numeroManifestantes)
+              ? `<p><strong>👥 Manifestantes Constatados:</strong> <span style="color: #999; font-weight: bold;">Não sei</span> <span style="color: #666; font-size: 11px;">(fora das estatísticas)</span></p>`
+              : `<p><strong>👥 Manifestantes Constatados:</strong> <span style="color: var(--accent-yellow); font-weight: bold;">${nota.numeroManifestantes} participantes</span></p>`) : ''}
           <p><strong>📝 Resumo Estruturado da Pauta:</strong><br><span style="color:#ddd; display:block; padding: 6px 0; white-space: pre-wrap;">"${textoProcessado}"</span></p>
           
           <div style="margin-top: 15px; background: #030303; padding: 12px; border: 1px solid #222; border-radius: 6px;">
@@ -3420,7 +3434,7 @@ window.preverPublicoIndividualIA = async function(keyId, tipoEntrada, botao) {
         if (alvoLimpo && alertasCalendarioGlobais) {
             Object.values(alertasCalendarioGlobais).forEach(pastEv => {
                 // Compara as duas strings "limpas"
-                if (limparNome(pastEv.tituloOrigem) === alvoLimpo && pastEv.dataAlerta < nota.dataAlerta && pastEv.numeroManifestantes) {
+                if (limparNome(pastEv.tituloOrigem) === alvoLimpo && pastEv.dataAlerta < nota.dataAlerta && pastEv.numeroManifestantes && !window.publicoDesconhecido(pastEv.numeroManifestantes)) {
                     let textoManifestantes = pastEv.numeroManifestantes.toString();
                     if(textoManifestantes.includes('@')) return; 
                     let num = parseInt(textoManifestantes.replace(/\D/g, ''));
